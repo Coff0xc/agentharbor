@@ -1,10 +1,10 @@
 package control
 
 import (
+	"errors"
 	"github.com/Coff0xc/agentharbor/internal/api"
 	"github.com/Coff0xc/agentharbor/internal/notify"
 	"github.com/Coff0xc/agentharbor/internal/store"
-	"errors"
 	"net/http"
 	"strings"
 )
