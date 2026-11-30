@@ -2,56 +2,56 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AgentHarbor · 今天发生了什么</title>
+  <title>AgentHarbor · 控制台</title>
   <link rel="stylesheet" href="/assets/style.css"><script src="/assets/app.js" defer></script><script src="/assets/aidecoy.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
   <section id="login" class="login-screen">
-    <div class="login-intro"><div class="brand-mark" aria-hidden="true">⌁</div><p class="wordmark">AgentHarbor</p><h1>谁来过，<br>有没有拿走假资料。</h1><p>把打开网页、登录和调用记下来。<br>你要看的是人做了什么，不是机器给的打分。</p><div class="login-flow">谁来了 <span>→</span> 用了假资料没 <span>→</span> 要不要处理</div></div>
-    <form id="login-form" class="login-form" method="post" action="/" aria-busy="true"><h2>进工作台</h2><p>第一次使用找管理员要两样东西：外层账号密码，以及这一页的令牌。令牌只留在当前页面，不会记住。</p><label for="token">看板令牌</label><input id="token" name="token" type="password" required autocomplete="off" minlength="32" placeholder="输入管理员给的令牌" disabled><button type="submit" class="primary" disabled>脚本加载中…</button><p id="login-error" role="alert"></p><small>如果打不开页面，请联系管理员检查网络或改用内网地址。</small><noscript><p>需要启用 JavaScript 才能安全连接工作台。</p></noscript></form>
+    <div class="login-intro"><div class="brand-mark" aria-hidden="true">⌁</div><p class="wordmark">AgentHarbor</p><h1>发现无人应触及的活动。</h1><p>合法业务不会连接蜜罐、不会使用蜜饵。<br>一旦触发，即形成可取证、可处置的事件。</p><div class="login-flow">节点 <span>→</span> 事件 <span>→</span> 告警 / 取证</div></div>
+    <form id="login-form" class="login-form" method="post" action="/" aria-busy="true"><h2>登录控制台</h2><p>需要外层账号与管理令牌。令牌仅保留在当前会话，不写入浏览器存储。</p><label for="token">看板令牌</label><input id="token" name="token" type="password" required autocomplete="off" minlength="32" placeholder="输入管理员给的令牌" disabled><button type="submit" class="primary" disabled>脚本加载中…</button><p id="login-error" role="alert"></p><small>如果打不开页面，请联系管理员检查网络或改用内网地址。</small><noscript><p>需要启用 JavaScript 才能连接控制台。</p></noscript></form>
   </section>
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="AgentHarbor 首页"><span class="brand-symbol" aria-hidden="true">⌁</span><span>AgentHarbor<small>访问与诱饰工作台</small></span></a>
+      <a class="brand" href="/" aria-label="AgentHarbor 首页"><span class="brand-symbol" aria-hidden="true">⌁</span><span>AgentHarbor<small>欺骗防御控制台</small></span></a>
       <nav aria-label="主导航">
-        <p class="sidebar-caption">每天要看的</p>
-        <button type="button" data-tab="overview" class="nav-button active" aria-current="page" aria-controls="overview-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>今天发生了什么</span></button>
-        <button type="button" data-tab="sessions" class="nav-button" aria-controls="sessions-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h5"/></svg><span>谁来过</span></button>
-        <button type="button" data-tab="aidecoy" class="nav-button" aria-controls="aidecoy-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h5"/></svg><span>假资料被用了</span></button>
-        <button type="button" data-tab="alerts" class="nav-button" aria-controls="alerts-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z M12 9v5 M12 17h.01"/></svg><span>需要处理</span></button>
-        <p class="sidebar-caption nav-section">平时少动</p>
-        <button type="button" data-tab="sources" class="nav-button" aria-controls="sources-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4z M8 12l3 3 5-6"/></svg><span>可信来源</span></button>
-        <button type="button" data-tab="policy" class="nav-button" aria-controls="policy-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16 M4 17h16 M8 4v6 M16 14v6"/></svg><span>处置方式</span></button>
-        <button type="button" data-tab="nodes" class="nav-button" aria-controls="nodes-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v6H3z M3 14h18v6H3z M6 7h.01 M6 17h.01"/></svg><span>采集节点</span></button>
-        <button type="button" data-tab="operations" class="nav-button" aria-controls="operations-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z M3 8v9l9 5 9-5V8 M12 13v9"/></svg><span>投放的假资料</span></button>
-        <button type="button" data-tab="agents" class="nav-button" aria-controls="agents-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v8H8z M12 3v5 M12 16v5 M3 12h5 M16 12h5"/></svg><span>内部自动化</span></button>
-        <button type="button" data-tab="audit" class="nav-button" aria-controls="audit-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z M8 9h8 M8 13h8 M8 17h5"/></svg><span>谁改过设置</span></button>
+        <p class="sidebar-caption">监测</p>
+        <button type="button" data-tab="overview" class="nav-button active" aria-current="page" aria-controls="overview-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>总览</span></button>
+        <button type="button" data-tab="alerts" class="nav-button" aria-controls="alerts-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z M12 9v5 M12 17h.01"/></svg><span>告警</span></button>
+        <button type="button" data-tab="sessions" class="nav-button" aria-controls="sessions-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h5"/></svg><span>会话</span></button>
+        <button type="button" data-tab="aidecoy" class="nav-button" aria-controls="aidecoy-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h5"/></svg><span>蜜饵命中</span></button>
+        <p class="sidebar-caption nav-section">配置</p>
+        <button type="button" data-tab="nodes" class="nav-button" aria-controls="nodes-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v6H3z M3 14h18v6H3z M6 7h.01 M6 17h.01"/></svg><span>节点</span></button>
+        <button type="button" data-tab="operations" class="nav-button" aria-controls="operations-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z M3 8v9l9 5 9-5V8 M12 13v9"/></svg><span>蜜饵</span></button>
+        <button type="button" data-tab="policy" class="nav-button" aria-controls="policy-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16 M4 17h16 M8 4v6 M16 14v6"/></svg><span>策略</span></button>
+        <button type="button" data-tab="sources" class="nav-button" aria-controls="sources-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4z M8 12l3 3 5-6"/></svg><span>忽略来源</span></button>
+        <button type="button" data-tab="agents" class="nav-button" aria-controls="agents-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v8H8z M12 3v5 M12 16v5 M3 12h5 M16 12h5"/></svg><span>内部代理</span></button>
+        <button type="button" data-tab="audit" class="nav-button" aria-controls="audit-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z M8 9h8 M8 13h8 M8 17h5"/></svg><span>审计</span></button>
       </nav>
-      <div class="sidebar-bottom"><p><span class="status-dot"></span>管理员已连接</p><small>来源读取与处置均记录审计</small><button id="logout" class="logout">退出工作台</button><a id="outer-logout" href="/_access/logout" hidden>退出外层登录</a></div>
+      <div class="sidebar-bottom"><p><span class="status-dot"></span>管理员已连接</p><small>来源读取与处置均记录审计</small><button id="logout" class="logout">退出</button><a id="outer-logout" href="/_access/logout" hidden>退出外层登录</a></div>
     </aside>
     <main id="main-content" tabindex="-1">
       <header class="page-header">
-        <div><p class="breadcrumb">工作台 <span aria-hidden="true">/</span> <span id="crumb">今天发生了什么</span></p><h1 id="page-title" tabindex="-1">今天发生了什么</h1><p id="page-description" class="page-description">先看有没有人来，再看假资料有没有被用。</p></div>
-        <div class="header-actions"><span id="last-sync">等待同步</span><button id="refresh">刷新</button><button id="export">导出记录</button></div>
+        <div><p class="breadcrumb">控制台 <span aria-hidden="true">/</span> <span id="crumb">总览</span></p><h1 id="page-title" tabindex="-1">总览</h1><p id="page-description" class="page-description">先看告警与蜜饵命中，再下钻会话与证据。</p></div>
+        <div class="header-actions"><span id="last-sync">等待同步</span><button id="refresh">刷新</button><button id="export">导出事件</button></div>
       </header>
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
       <section id="overview-panel" class="tab-panel" aria-labelledby="page-title">
         <section class="panel" aria-labelledby="start-title">
-          <div class="section-heading"><div><h2 id="start-title">三步看懂这个页面</h2><p>不需要懂技术名词，按顺序看三个地方即可。</p></div></div>
+          <div class="section-heading"><div><h2 id="start-title">阅读顺序</h2><p>与 Canary / HFish 同类控制台一致：先告警，再事件，再取证。</p></div></div>
           <div class="guide-grid">
-            <div><h3>1. 有没有人来</h3><p>看下面四个数字和那条曲线。数字在涨，就是最近有人敲过门。</p></div>
-            <div><h3>2. 假资料被用了没</h3><p>看“用了假资料”。有数字，说明对方拿了我们故意放的账号或密钥，并且真的拿去登录或调用了。</p></div>
-            <div><h3>3. 要不要管</h3><p>看“需要处理”。系统只记下来提醒你，不会自己去封人。</p></div>
+            <div><h3>1. 会话与事件</h3><p>有流量进入蜜罐节点即记为会话；每次请求或命令记为事件。会话不等于独立攻击者。</p></div>
+            <div><h3>2. 蜜饵命中</h3><p>投放凭据被用于登录或调用时记为命中。合法业务不应触发；命中即可作为处置依据。</p></div>
+            <div><h3>3. 告警</h3><p>需人工接手或关闭的事项。系统不自动封禁来源，处置动作写入审计。</p></div>
           </div>
         </section>
         <section class="overview-brief" aria-labelledby="brief-title">
-          <div class="brief-copy"><span id="brief-status" class="badge">正在同步</span><h2 id="brief-title">正在读取</h2><p id="brief-description">连上之后，这里会告诉你最近有没有人来、假资料有没有被用。</p></div>
-          <div class="brief-action"><button id="review-signals" class="primary">看假资料有没有被用</button><button id="view-alerts">去处理</button></div>
+          <div class="brief-copy"><span id="brief-status" class="badge">正在同步</span><h2 id="brief-title">正在读取</h2><p id="brief-description">连接后展示节点状态、会话与蜜饵命中。</p></div>
+          <div class="brief-action"><button id="review-signals" class="primary">查看蜜饵命中</button><button id="view-alerts">打开告警</button></div>
         </section>
         <div class="decision-grid">
-          <section class="panel attention-panel"><div class="section-heading"><div><h2>现在先看这些</h2><p>点进去就是对应的记录。系统不会自己封人。</p></div><span class="section-icon" aria-hidden="true">◎</span></div><div id="attention-list" class="attention-list"></div></section>
-          <section class="panel capability-panel"><div class="section-heading"><div><h2>机器还在不在干活</h2><p>采集断了，数字再好看也没用。</p></div><button id="open-policy" class="text-button">怎么回应来访</button></div><dl id="capability-list" class="capability-list"></dl><p id="model-state" class="capability-note" hidden></p><p id="model-budget" class="muted" hidden></p></section>
+          <section class="panel attention-panel"><div class="section-heading"><div><h2>待关注</h2><p>按当前观测给出入口。不自动封禁来源。</p></div><span class="section-icon" aria-hidden="true">◎</span></div><div id="attention-list" class="attention-list"></div></section>
+          <section class="panel capability-panel"><div class="section-heading"><div><h2>节点与策略</h2><p>未吊销节点的实际状态。采集中断则计数不可用。</p></div><button id="open-policy" class="text-button">编辑策略</button></div><dl id="capability-list" class="capability-list"></dl><p id="model-state" class="capability-note" hidden></p><p id="model-budget" class="muted" hidden></p></section>
         </div>
         <section id="runtime-status" class="panel runtime-panel" hidden>
           <div class="section-heading"><div><h2>接入状态与节点策略</h2><p id="runtime-node-summary"></p></div><span class="badge">配置与实际记录分别统计</span></div>
@@ -60,15 +60,15 @@
           <p class="muted runtime-note">节点策略为中心当前计算结果，未包含节点执行确认。Agent 动作、基线和通知数量来自当前留存记录；网关心跳或配置存在不代表已完成真实业务接入。</p>
         </section>
         <div class="mode-strip"><div><span class="status-dot"></span><strong id="current-mode">观察模式</strong><span id="mode-description">正在同步策略</span></div><span>仅作用于蜜罐入口</span></div>
-        <div class="metrics" aria-label="来访统计">
-          <article><p>来过几拨</p><strong id="sessions-count">—</strong><small>同一来源一段时间算一拨，不是“几个人”</small></article>
-          <article><p>做了多少事</p><strong id="events-count">—</strong><small>每次打开页面、敲命令都算一次</small></article>
-          <article class="suspected" id="planted-metric"><p>用了假资料</p><strong id="planted-count">—</strong><small>拿了我们放的账号或密钥，并且真的用了</small></article>
-          <article><p>这会儿还在</p><strong id="active-count">—</strong><small>最近 15 分钟还没走的</small></article>
+        <div class="metrics" aria-label="监测指标">
+          <article><p>会话</p><strong id="sessions-count">—</strong><small>同一来源的连续活动；不等于独立攻击者</small></article>
+          <article><p>事件</p><strong id="events-count">—</strong><small>已保存的请求与命令</small></article>
+          <article class="suspected" id="planted-metric"><p>蜜饵命中</p><strong id="planted-count">—</strong><small>投放凭据被用于认证或调用</small></article>
+          <article><p>近 15 分钟活跃</p><strong id="active-count">—</strong><small>仍在交互的会话</small></article>
         </div>
         <div class="overview-grid">
           <section class="panel activity-panel"><div class="section-heading"><div><h2>访问量何时变化</h2><p>最近 24 小时，每小时汇总已保存的交互</p></div><span class="legend"><i></i>交互次数</span></div><svg id="activity" viewBox="0 0 800 170" role="img" aria-label="最近二十四小时交互趋势"></svg><p id="activity-summary" class="sr-only"></p><div class="chart-labels"><span>24 小时前</span><span>12 小时前</span><span>现在</span></div></section>
-          <section class="panel funnel-panel"><div class="section-heading"><div><h2>来了之后走到哪</h2><p>这拨人现在停在哪一步</p></div></div><div id="funnel"></div><p class="muted">“跟着提示走”只说明对方继续点了我们给的下一步，人也能做到。</p></section>
+          <section class="panel funnel-panel"><div class="section-heading"><div><h2>会话阶段</h2><p>各会话当前所处阶段</p></div></div><div id="funnel"></div><p class="muted">跟随诱饵表示继续使用了响应中的线索，人工与脚本均可完成。</p></section>
         </div>
         <section class="panel sensor-panel"><div class="section-heading"><div><h2>采集是否正常</h2><p>心跳超过 90 秒视为超时；待发送事件尚未完整进入中心。</p></div><button id="view-nodes" class="text-button">管理节点</button></div><div id="sensors"></div></section>
         <details class="guide-disclosure"><summary>名词看不懂？点这里看对照表</summary><div class="guide-grid"><div><h3>会话 / 访问会话</h3><p>同一个来源一段时间内的连续动作。被匿名处理过，所以“一个会话”不等于“一个人”。</p></div>
@@ -94,7 +94,7 @@
           <div class="pagination"><button id="ssh-previous" type="button">上一页</button><span id="ssh-page">第 1 页</span><button id="ssh-next" type="button">下一页</button></div>
           <section id="ssh-evidence" class="source-card" hidden aria-live="polite"><div class="section-heading"><div><h3>连接来源与生命周期证据</h3><p>读取已记录审计。来源地址可能为代理或共享出口。</p></div><button id="ssh-hide-evidence" type="button">隐藏连接证据</button></div><pre id="ssh-evidence-content" class="evidence-content" tabindex="0"></pre></section>
         </details>
-        <div class="evidence-layout"><section class="panel session-list"><div class="section-heading"><div><h2>点开一拨来访</h2><p>先看它做了什么。需要时再打开原始记录，打开会被记一笔。</p></div><label class="filter-label">节点<select id="node-filter"><option value="">全部节点</option></select></label><label class="filter-label">看起来像<select id="classification"><option value="">全部来访</option><option value="automation">扫描、脚本</option><option value="unknown">还没定性</option><option value="suspected_agent">系统标了可疑（要人看）</option></select></label><label class="filter-label">白名单显示<select id="source-filter"><option value="exclude">隐藏白名单来源</option><option value="all">显示全部来源</option><option value="only">只看白名单来源</option></select></label></div><div class="table-scroll"><table><thead><tr><th>匿名来源 / 探针</th><th>协议</th><th>阶段</th><th>交互</th><th>分类</th></tr></thead><tbody id="session-rows"></tbody></table></div><div id="session-empty" class="empty" hidden><h3>暂时没有匹配的会话</h3><p>可以切换节点或分类。若尚未接入流量，请到部署节点检查探针心跳。</p></div><div class="pagination"><button id="previous-page">上一页</button><span id="page-number">第 1 页</span><button id="next-page">下一页</button></div></section><section class="panel detail-panel" aria-live="polite"><div id="detail-empty" class="empty"><div class="evidence-icon">≋</div><h3>先点左边一条</h3><p>这里会用白话说：来过、做了什么、假资料有没有被用、你要不要管。</p></div><div id="detail" hidden><div class="section-heading"><h2 id="investigation-title" tabindex="-1">这拨人做了什么</h2><span id="detail-class" class="badge"></span></div><p id="detail-id" class="mono muted"></p><div id="detail-signals" class="signals"></div><p id="detail-meta" class="muted"></p><section class="source-card" aria-labelledby="source-title">
+        <div class="evidence-layout"><section class="panel session-list"><div class="section-heading"><div><h2>选择会话</h2><p>读取来源地址将记入审计。先看行为链，再按需解密证据。</p></div><label class="filter-label">节点<select id="node-filter"><option value="">全部节点</option></select></label><label class="filter-label">分类<select id="classification"><option value="">全部会话</option><option value="automation">自动化</option><option value="unknown">待判断</option><option value="suspected_agent">待复核</option></select></label><label class="filter-label">白名单显示<select id="source-filter"><option value="exclude">隐藏白名单来源</option><option value="all">显示全部来源</option><option value="only">只看白名单来源</option></select></label></div><div class="table-scroll"><table><thead><tr><th>匿名来源 / 探针</th><th>协议</th><th>阶段</th><th>交互</th><th>分类</th></tr></thead><tbody id="session-rows"></tbody></table></div><div id="session-empty" class="empty" hidden><h3>暂时没有匹配的会话</h3><p>可以切换节点或分类。若尚未接入流量，请到部署节点检查探针心跳。</p></div><div class="pagination"><button id="previous-page">上一页</button><span id="page-number">第 1 页</span><button id="next-page">下一页</button></div></section><section class="panel detail-panel" aria-live="polite"><div id="detail-empty" class="empty"><div class="evidence-icon">≋</div><h3>请选择会话</h3><p>展示行为链、蜜饵是否被使用，以及可执行的处置。</p></div><div id="detail" hidden><div class="section-heading"><h2 id="investigation-title" tabindex="-1">会话详情</h2><span id="detail-class" class="badge"></span></div><p id="detail-id" class="mono muted"></p><div id="detail-signals" class="signals"></div><p id="detail-meta" class="muted"></p><section class="source-card" aria-labelledby="source-title">
   <h3 id="source-title">来源与处置</h3>
   <div id="source-address" class="source-address" aria-live="polite">正在读取来源地址…</div>
   <p id="source-address-note">来源地址可能是代理或共享出口，不能直接确定人员身份。</p>

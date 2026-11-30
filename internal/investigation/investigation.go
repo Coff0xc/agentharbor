@@ -27,7 +27,7 @@ var signalBasis = map[string]string{
 	"agent_trace":          "输入包含工具调用字段、ReAct 格式或 MCP 工具调用，可由人或脚本复制。",
 	"instruction_override": "输入试图覆盖指令或读取系统提示词，人或脚本也可发起。",
 	"semantic_followup":    "跟随此前向本会话投放的专属收据，人或脚本也可跟随。",
-	"planted_credential":   "登录或调用时用了我们故意放的账号或密钥，说明假资料已经被拿去用了。",
+	"planted_credential":   "认证或调用使用了本场景投放的凭据，蜜饵已进入使用阶段。",
 }
 
 var techniques = map[string]map[string]string{
