@@ -102,12 +102,12 @@ func TestStickyDivertNeverFallsBack(t *testing.T) {
 }
 
 func TestReputationAndPlantedCredentialDivert(t *testing.T) {
-	decider, database, _ := newDecider(t, ActionPass, staticReputation{score: Score{Abuse: 0.93}}, time.Minute)
+	decider, _, _ := newDecider(t, ActionPass, staticReputation{score: Score{Abuse: 0.93}}, time.Minute)
 	verdict, _ := decider.Decide(context.Background(), Input{SourceIP: "192.0.2.50", SNI: "app.example"})
 	if verdict.Action != ActionDivert || verdict.Reason != "reputation_abuse" {
 		t.Fatalf("reputation did not divert: %+v", verdict)
 	}
-	decider, database, _ = newDecider(t, ActionPass, nil, time.Minute)
+	decider, database, _ := newDecider(t, ActionPass, nil, time.Minute)
 	if err := database.RecordGatewayDecision(context.Background(), store.DecisionRecord{ID: "d1", StickyKey: "k", Action: "divert",
 		Cluster: "honeypot", Reason: "test", SNI: "app.example", Created: 1}); err != nil {
 		t.Fatal(err)
