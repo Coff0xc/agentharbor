@@ -89,6 +89,7 @@ func TestAssessmentSeparatesObservedBehaviorFromAttribution(t *testing.T) {
 		signals        []model.Signal
 	}{
 		{"ordinary visit", "已记录访问，暂未发现需升级的线索", nil},
+		{"planted credential", "用了我们投放的账号或密钥", []model.Signal{model.SignalPlantedCredential}},
 		{"scanner claim", "观察到自报扫描工具特征", []model.Signal{model.SignalScanner}},
 		{"probe", "出现可疑探测语法", []model.Signal{model.SignalSQLProbe, model.SignalShellProbe}},
 		{"agent format", "出现工具调用或指令覆盖线索", []model.Signal{model.SignalAgentTrace}},
@@ -174,7 +175,7 @@ func TestAssessmentRejectsUnverifiedReceiptAndHandlesMissingHistory(t *testing.T
 		t.Fatal(err)
 	}
 	value, _ = fixture.summary(t)
-	if value.Headline != "仅剩会话汇总，需要补充证据" || len(value.ObservedChain) != 0 || len(value.SupportingEvidence) != 0 || value.EvidenceStatus.MissingEvents != 3 {
+	if value.Headline != "只剩下汇总，细节已经对不上" || len(value.ObservedChain) != 0 || len(value.SupportingEvidence) != 0 || value.EvidenceStatus.MissingEvents != 3 {
 		t.Fatalf("no retained evidence: %+v", value)
 	}
 	if !hasAction(value, "review_policy") || hasAction(value, "consider_containment") {

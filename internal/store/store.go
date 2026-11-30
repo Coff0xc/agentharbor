@@ -672,9 +672,11 @@ func (value *Store) Overview(ctx context.Context) (map[string]any, error) {
 	counters := map[string]int{}
 	now := model.Epoch(time.Now())
 	for name, query := range map[string]string{
-		"sessions":     "SELECT COUNT(*) FROM sessions",
-		"interactions": "SELECT COALESCE(SUM(steps),0) FROM sessions",
-		"suspected":    "SELECT COUNT(*) FROM sessions WHERE classification='suspected_agent'",
+		"sessions":        "SELECT COUNT(*) FROM sessions",
+		"interactions":    "SELECT COALESCE(SUM(steps),0) FROM sessions",
+		"suspected":       "SELECT COUNT(*) FROM sessions WHERE classification='suspected_agent'",
+		"planted":         "SELECT COUNT(*) FROM sessions WHERE instr(signals, 'planted_credential') > 0",
+		"credential_uses": "SELECT COUNT(*) FROM events WHERE COALESCE(credential_id,'') != ''",
 	} {
 		count := 0
 		if err := value.DB.QueryRowContext(ctx, query).Scan(&count); err != nil {

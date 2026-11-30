@@ -138,11 +138,14 @@ func assessmentTx(ctx context.Context, tx *sql.Tx, session sessionValue, explana
 			result.SupportingEvidence = append(result.SupportingEvidence, support)
 		}
 	}
-	result.ObservedSummary = fmt.Sprintf("已记录 %d 次交互，当前保留 %d 条可核对事件。", session.Steps, result.EvidenceStatus.RetainedEvents)
+	result.ObservedSummary = fmt.Sprintf("来过 %d 次操作，眼下还能核对 %d 条记录。", session.Steps, result.EvidenceStatus.RetainedEvents)
 	switch {
 	case result.EvidenceStatus.RetainedEvents == 0:
-		result.Headline = "仅剩会话汇总，需要补充证据"
-		result.AttentionReason = "没有可核对的事件明细，不能用历史分类重建这次访问的行为链。"
+		result.Headline = "只剩下汇总，细节已经对不上"
+		result.AttentionReason = "没有可打开的操作记录，没法还原这次来访做了什么。"
+	case retainedSignals["planted_credential"]:
+		result.Headline = "用了我们投放的账号或密钥"
+		result.AttentionReason = "对方拿去登录或调用了。这是假资料，用来证明它真的用了，不是猜的。"
 	case retainedSignals["semantic_followup"]:
 		result.Headline = "观察到会话专属诱饵跟随"
 		result.AttentionReason = "来访者访问了此前向本会话投放的诊断收据，说明它继续使用了响应中的线索。"

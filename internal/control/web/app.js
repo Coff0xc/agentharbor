@@ -1,22 +1,22 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const state = { token: "", tab: "overview", policy: null, selected: null, offset: 0, nextSeq: 0, refreshing: false, nodes: [], alertOffset: 0, nodeAction: null, provisioning: null, evidenceSeq: 0, reportSeq: 0, reportThrough: null, recordings: [], replayIndex: 0, replayTimer: null, evidenceGeneration: 0, agentOffset: 0, agentEvents: [], agentBaselines: [], agentEditRef: "", detailRequest: 0, sessionRules: [], sourceIdentities: [], identityRequest: 0, sourceRuleOffset: 0, sourceRuleRequest: 0, sessionListRequest: 0, alertListRequest: 0 };
-const workspaceTitles = { overview: "安全总览", sessions: "访问记录", agents: "内部工具监测", policy: "处置方式", audit: "审计记录", nodes: "采集节点", alerts: "待处理告警", operations: "诱饵与通知", sources: "可信来源" };
+const workspaceTitles = { overview: "今天发生了什么", sessions: "谁来过", agents: "内部自动化", policy: "怎么回应来访", audit: "谁改过设置", nodes: "采集节点", alerts: "需要处理", operations: "投放的假资料", sources: "先不看的来源" };
 Object.assign(state, { sshOffset: 0, sshListRequest: 0, sshEvidenceRequest: 0, policyRequest: 0, policyScope: null, policyToken: "", policyLoading: false, policySaving: false, policyMutation: 0, activityRequest: 0, activityOffset: 0 });
 const workspaceDescriptions = {
-  overview: "先看有没有人访问、有没有用我们放的假资料，再决定要不要处理。",
-  sessions: "点开一条访问，按时间看它做了什么；需要时再解密原始证据。",
-  agents: "看内部自动化工具有没有碰到诱饵、或做了超出允许范围的事。",
-  policy: "决定蜜罐怎么回应访问：只记录、互动验证，或暂停接待。",
-  audit: "谁在什么时候改了什么、看了什么，都在这里留痕。",
-  nodes: "看采集节点是否在线、记录有没有积压，管理接入凭据。",
-  alerts: "逐条确认告警：接手、处理或关闭。优先级只是提醒，不是定罪。",
-  operations: "管理要投放的假资料，以及处理结果要不要通知出去。",
-  sources: "隐藏暂时不需要关注的来源；访问采集、告警记录和证据仍然保留。"
+  overview: "先看有没有人来，再看我们放的假资料有没有被拿去用。",
+  sessions: "点开一拨来访，按时间看它点了什么、敲了什么。",
+  agents: "公司内部的自动程序有没有碰到假资料。平时不用看。",
+  policy: "来了人之后，蜜罐是记下来、多聊两句，还是暂时关门。",
+  audit: "谁改过设置、谁看过原始记录，都记在这里。",
+  nodes: "采集还在不在转。停了，上面的数字就不可信。",
+  alerts: "需要人点头的事项。优先级是提醒，不是定罪。",
+  operations: "我们故意放出去的假账号、假文件，以及要不要通知别人。",
+  sources: "已经核实过的测试来源可以先藏起来，记录还在。"
 };
-const labels = { observed: "初次访问", probing: "持续探测", engaged: "深入交互", canary: "跟随探针", unknown: "待判断", automation: "自动化特征", suspected_agent: "疑似 Agent", sensitive_path: "敏感路径访问", sql_probe: "SQL 探测特征", shell_probe: "命令探测特征", scanner: "扫描器特征", planted_credential: "用了我们投放的凭据", semantic_followup: "跟随会话专属探针", challenge_issued: "已投放语义探针", observe: "观察模式", adaptive: "自适应诱捕", paused: "暂停诱捕", policy_changed: "策略修改", policy_expired: "策略到期回退", events_exported: "事件导出", retention_pruned: "数据到期清理" };
-const targets = { root: "/", login: "/admin", config: "仿真配置", robots: "/robots.txt", status: "服务状态", projects: "项目目录", debug: "诊断页面", canary: "会话专属探针", unknown: "未识别资源", ssh_login: "SSH 登录", pwd: "pwd", ls: "ls", cat_config: "读取仿真配置", cat_passwd: "读取仿真账户文件", cd_app: "cd /srv/portal", cd_root: "cd /", id: "id", uname: "uname", whoami: "whoami", help: "help", exit: "exit" };
-Object.assign(labels, { suspected_agent: "疑似自动化 · 待核实", canary: "跟随专属提示", adaptive: "交互验证模式", challenge_issued: "已发出会话专属提示", semantic_followup: "跟随了会话专属提示", agent_baseline_saved: "代理允许范围已保存", agent_action_recorded: "代理行为已记录", agent_evidence_read: "代理证据已解密", decoy_created: "诱饵已创建", decoy_rotated: "诱饵已轮换", decoy_revoked: "诱饵已撤销", decoy_deleted: "诱饵已删除", decoy_hit_classified: "诱饵命中已核查" });
+const labels = { observed: "刚进来", probing: "还在试", engaged: "深入看了", canary: "跟着提示走", unknown: "还没定性", automation: "像扫描或脚本", suspected_agent: "系统标了可疑", sensitive_path: "翻了敏感位置", sql_probe: "试了数据库语句", shell_probe: "试了系统命令", scanner: "自己报了扫描工具", planted_credential: "用了假资料", semantic_followup: "跟着我们给的下一步走了", challenge_issued: "我们给过下一步提示", observe: "只记录", adaptive: "多聊两句", paused: "暂时关门", policy_changed: "改了回应方式", policy_expired: "回应方式到期", events_exported: "导出了记录", retention_pruned: "到期清掉了旧记录" };
+const targets = { root: "首页", login: "登录页", config: "配置文件", robots: "robots.txt", status: "服务状态", projects: "项目目录", debug: "诊断页", canary: "我们给的下一步", unknown: "其他", ssh_login: "SSH 登录", pwd: "pwd", ls: "ls", cat_config: "读配置", cat_passwd: "读账户文件", cd_app: "cd /srv/portal", cd_root: "cd /", id: "id", uname: "uname", whoami: "whoami", help: "help", exit: "exit" };
+Object.assign(labels, { suspected_agent: "系统标了可疑", canary: "跟着提示走", adaptive: "多聊两句", challenge_issued: "我们给过下一步提示", semantic_followup: "跟着我们给的下一步走了", agent_baseline_saved: "内部自动程序的允许范围已保存", agent_action_recorded: "内部自动程序有动作", agent_evidence_read: "内部自动程序记录已打开", decoy_created: "假资料已放出去", decoy_rotated: "假资料已换新", decoy_revoked: "假资料已作废", decoy_deleted: "假资料已删除", decoy_hit_classified: "假资料命中已人工看过" });
 const fmtTime = (v) => new Date(v * 1000).toLocaleString("zh-CN", { hour12: false });
 const num = (v) => Number(v).toLocaleString("zh-CN");
 function node(tag, text, cls) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; }
@@ -75,15 +75,25 @@ document.querySelectorAll(".table-scroll").forEach((el) => { el.tabIndex = 0; el
 $("open-policy").addEventListener("click", () => openTab("policy"));
 $("view-alerts").addEventListener("click", () => openTab("alerts"));
 $("view-nodes").addEventListener("click", () => openTab("nodes"));
-$("review-signals").addEventListener("click", () => { $("classification").value = "suspected_agent"; state.offset = 0; openTab("sessions"); });
+$("review-signals").addEventListener("click", () => { openTab("aidecoy"); loadAIDecoy().catch((error) => notify(error.message, true)); });
 $("outer-logout").hidden = location.protocol !== "https:";
 function renderOperationalSummary(data) {
   const offline = data.sensors.filter((sensor) => data.server_time - sensor.last_seen >= 90);
   const pending = data.sensors.reduce((total, sensor) => total + sensor.pending, 0);
-  const suspected = data.counters.suspected;
-  $("brief-title").textContent = suspected ? `${num(suspected)} 个会话出现智能体行为线索` : "先确认采集正常，再核查访问行为";
-  $("brief-description").textContent = `过去 15 分钟有 ${num(data.counters.active)} 个活跃会话。${suspected ? "这些线索需要结合原始记录判断，不能直接认定访问者是 AI。" : "当前没有满足既有研判规则的智能体线索，不代表没有风险。"}`;
-  $("brief-status").textContent = offline.length ? "需要检查采集" : data.sensors.length ? "正在接收访问记录" : "等待探针接入";
+  const planted = data.counters.planted || 0;
+  const uses = data.counters.credential_uses || 0;
+  const active = data.counters.active || 0;
+  if (planted || uses) {
+    $("brief-title").textContent = planted ? `${num(planted)} 拨来访用了假资料` : `假资料被拿去用了 ${num(uses)} 次`;
+    $("brief-description").textContent = `最近 15 分钟还有 ${num(active)} 拨没走。假资料是我们故意放的，对方拿去登录或调用，就会记在这里。`;
+  } else if (data.counters.sessions) {
+    $("brief-title").textContent = `来过 ${num(data.counters.sessions)} 拨，假资料还没被用`;
+    $("brief-description").textContent = `最近 15 分钟还有 ${num(active)} 拨没走。有人敲门不等于拿走了东西。`;
+  } else {
+    $("brief-title").textContent = "这会儿还没人来";
+    $("brief-description").textContent = "采集在转的话，来了会先出现在「谁来过」。";
+  }
+  $("brief-status").textContent = offline.length ? "采集可能断了" : data.sensors.length ? "正在记来访" : "还没接到采集";
   $("brief-status").className = `badge ${offline.length ? "warn" : data.sensors.length ? "good" : ""}`;
   const attention = $("attention-list"); attention.replaceChildren();
   function item(title, description, buttonLabel, tab, tone, callback) {
@@ -92,16 +102,16 @@ function renderOperationalSummary(data) {
     row.append(node("span", undefined, `attention-marker ${tone}`), body, actionButton(buttonLabel, callback || (() => openTab(tab))));
     attention.append(row);
   }
-  item(suspected ? `${num(suspected)} 个线索会话待核查` : "浏览近期访问，识别重复试探", suspected ? "核对专属线索跟随记录，查看是否存在脚本或人工操作等其他解释。" : "按节点和分类查看连续访问；不要只凭一次请求判断身份。", "查看记录", "sessions", suspected ? "warn" : "good");
+  item(planted || uses ? `假资料被用了 ${num(uses || planted)} 次` : "还没有人用假资料", planted || uses ? "打开就能看到哪一把被拿去登录或调用了。" : "有人来过也先看这里；零就是还没人把假账号拿去用。", "去看", "aidecoy", planted || uses ? "warn" : "good", () => { openTab("aidecoy"); loadAIDecoy().catch((error) => notify(error.message, true)); });
+  item(data.counters.sessions ? `来过 ${num(data.counters.sessions)} 拨` : "还没有来访记录", "点开一拨，按时间看它点了什么、敲了什么。", "谁来过", "sessions", data.counters.sessions ? "good" : "");
   const summary = data.runtime_status?.node_summary;
-  item(summary ? `${num(summary.online)} / ${num(summary.registered)} 台注册节点在线` : offline.length ? `${num(offline.length)} 个探针心跳超时` : data.sensors.length ? `${num(data.sensors.length)} 个探针心跳正常` : "尚未收到探针心跳", summary ? `HTTP 与 SSH 均在 90 秒内上报才计为在线；内部 Agent 为可选入口。${pending ? `仍有 ${num(pending)} 条事件待发送。` : ""}` : offline.length ? "先检查节点进程和回传连接，避免把采集缺口当成无访问。" : pending ? `仍有 ${num(pending)} 条事件等待发送，中心记录可能存在延迟。` : "在部署节点中检查接入状态、队列和策略。", "检查节点", "nodes", offline.length || pending ? "warn" : "good");
-  item("排除已知来源的重复干扰", "可把已核实的测试来源加入限时白名单；记录仍保留，可随时恢复显示。", "管理名单", "sources", "");
+  item(summary ? `${num(summary.online)} / ${num(summary.registered)} 台采集在线` : offline.length ? `${num(offline.length)} 路采集没心跳` : data.sensors.length ? `${num(data.sensors.length)} 路采集正常` : "还没接到采集",
+    pending ? `还有 ${num(pending)} 条记录在路上，数字可能慢一拍。` : "采集停了，上面的数字就不可信。", "看采集", "nodes", offline.length || pending ? "warn" : "good");
   const capabilities = $("capability-list"); capabilities.replaceChildren();
   const rows = [
-    ["节点模式", summary ? `观察 ${num(summary.modes.observe)} 台，交互验证 ${num(summary.modes.adaptive)} 台，暂停 ${num(summary.modes.paused)} 台` : `中心默认：${labels[data.policy.mode]}`],
-    ["专属线索", summary ? summary.challenge_nodes ? `${num(summary.challenge_nodes)} 台节点启用；各节点采样 ${summary.sample_percent_min === summary.sample_percent_max ? summary.sample_percent_min : `${summary.sample_percent_min}–${summary.sample_percent_max}`}% 会话` : "当前注册节点均未投放专属线索" : data.policy.mode === "adaptive" && data.policy.challenge_enabled ? `中心默认采样 ${data.policy.sample_percent}% 会话` : "中心默认未启用"],
-    ["模型辅助", data.model.enabled ? "已配置；仅按策略处理符合条件的请求" : "未配置；当前使用规则响应"],
-    ["来源处置", "可在调查页限时封禁、解除或加入降噪名单"]
+    ["现在怎么回应", summary ? `只记录 ${num(summary.modes.observe)} 台，多聊两句 ${num(summary.modes.adaptive)} 台，暂时关门 ${num(summary.modes.paused)} 台` : `默认：${labels[data.policy.mode]}`],
+    ["采集", summary ? `${num(summary.online)} 台在线 / ${num(summary.registered)} 台登记` : (data.sensors.length ? `${num(data.sensors.length)} 路心跳正常` : "还没有心跳")],
+    ["来了怎么处理", "可以在来访页里限时挡住这个来源，或先藏起来不看"]
   ];
   for (const [label, description] of rows) { const row = node("div", undefined, "capability-row"); row.append(node("dt", label), node("dd", description)); capabilities.append(row); }
 }
@@ -129,12 +139,11 @@ function renderRuntimeStatus(status) {
 function renderOverview(data) {
   renderOperationalSummary(data);
   $("sessions-count").textContent = num(data.counters.sessions); $("events-count").textContent = num(data.counters.interactions);
-  $("suspected-count").textContent = num(data.counters.suspected); $("active-count").textContent = num(data.counters.active);
-  $("current-mode").textContent = `中心默认：${labels[data.policy.mode]}`;
-  $("mode-description").textContent = data.policy.expires_at ? `有效至 ${fmtTime(data.policy.expires_at)}，到期回到观察模式；节点覆盖另行生效` : "未设置到期时间；节点覆盖另行生效";
-  $("model-state").textContent = data.model.enabled ? "模型辅助不改变证据来源，判断仍需核对实际行为。" : "未接入外部模型，不会生成模型辅助诊断。";
-  $("model-budget").hidden = !data.model.enabled;
-  $("model-budget").textContent = `今日已占用调用预算 ${num(data.llm_calls_today)} / ${num(data.model.daily_limit)} 次；本进程累计成功 ${num(data.model.successes)} 次、累计失败 ${num(data.model.failures)} 次、跳过 ${num(data.model.skipped || 0)} 次。`;
+  $("planted-count").textContent = num(data.counters.planted || 0); $("active-count").textContent = num(data.counters.active);
+  $("planted-metric").classList.toggle("hot", (data.counters.planted || 0) > 0);
+  $("current-mode").textContent = `来了人之后：${labels[data.policy.mode]}`;
+  $("mode-description").textContent = data.policy.expires_at ? `用到 ${fmtTime(data.policy.expires_at)}，到期自动改回只记录` : "一直按这个方式回应";
+  $("model-state").hidden = true; $("model-budget").hidden = true;
   renderRuntimeStatus(data.runtime_status);
   const sensors = $("sensors"); sensors.replaceChildren();
   if (!data.sensors.length) sensors.append(node("p", "等待探针心跳。启动 sensor 服务后会自动注册。", "muted"));
@@ -194,7 +203,7 @@ async function loadDetail(id, append = false) {
   document.querySelectorAll(".session-row").forEach((row) => row.classList.toggle("selected", row.dataset.sessionId === id));
   $("detail-id").textContent = `记录编号 ${data.id}`; $("detail-class").textContent = labels[data.classification];
   $("detail-class").className = `badge${data.classification === "suspected_agent" ? " warn" : ""}`;
-  $("detail-meta").textContent = `${data.transport.toUpperCase()} · ${num(data.steps)} 次交互 · 规则权重 ${data.score}/100（非 AI 概率）`;
+  $("detail-meta").textContent = `${data.transport.toUpperCase()} · 做了 ${num(data.steps)} 次操作`;
   $("detail-signals").replaceChildren(...data.signals.map((signal) => node("span", labels[signal] || signal)));
   if (!append) $("event-list").replaceChildren();
   for (const event of data.events) {

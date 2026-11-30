@@ -51,6 +51,7 @@ strong, td, .metrics { font-variant-numeric: tabular-nums; }
 .badge.warn { color: #925012; background: #fff1dc; }
 .badge.good { color: #146249; background: #e6f3ec; }
 .badge.danger { color: #a62f39; background: #ffeaed; }
+.metrics article.hot { box-shadow: inset 0 0 0 1px #e8c49a; background: #fff8ee; }
 .text-button { background: transparent; border: 0; color: var(--blue); white-space: nowrap; }
 .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #52b89d; margin-right: 8px; }
 .login-screen { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
