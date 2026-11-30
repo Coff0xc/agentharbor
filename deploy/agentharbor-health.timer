@@ -1,0 +1,11 @@
+[Unit]
+Description=Check AgentHarbor production health every five minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=agentharbor-health.service
+
+[Install]
+WantedBy=timers.target

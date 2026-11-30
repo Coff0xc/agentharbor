@@ -1,0 +1,26 @@
+[Unit]
+Description=AgentHarbor consistent production backup
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/opt/agentharbor/release.env
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/agentharbor/deploy/backup-production.py
+TimeoutStartSec=20min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=true
+MemoryMax=512M
+TasksMax=32
+StandardOutput=journal
+StandardError=journal

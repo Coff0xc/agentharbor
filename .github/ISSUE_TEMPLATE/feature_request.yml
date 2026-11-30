@@ -1,0 +1,38 @@
+name: Feature Request
+description: Suggest a capability, protocol, or operator workflow
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Feature description
+      description: What should AgentHarbor do that it does not do today?
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - HTTP / SSH / MCP decoy
+        - Public AI adapter
+        - Evidence / investigation
+        - Scenario compiler
+        - Deploy / operations
+        - Management UI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Related docs, tests, or prior art. Do not paste third-party source dumps.
+  - type: checkboxes
+    id: legal
+    attributes:
+      label: Scope
+      options:
+        - label: This request is for authorized defensive deception, not for attacking a named third-party production service
+          required: true

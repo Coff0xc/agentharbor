@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>访问验证</title><link rel="stylesheet" href="/_access/style.css">
+</head>
+<body>
+  <main class="entry" aria-labelledby="entry-title">
+    <div class="entry-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M14 4h6v16h-6M4 12h11m-4-4 4 4-4 4"/></svg></div>
+    {{if .Authenticated}}
+    <header class="entry-heading"><h1 id="entry-title">已登录</h1><p>可以继续访问，或结束本次登录。</p></header>
+    <div class="session-actions">
+      <a class="primary" href="/">继续访问</a>
+      <form method="post" action="/_access/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="secondary" type="submit">退出外层登录</button></form>
+    </div>
+    {{else}}
+    <header class="entry-heading"><h1 id="entry-title">访问验证</h1><p>输入账号和密码以继续。</p></header>
+    <form id="access-login" method="post" action="/_access/login">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field">
+        <label for="username">账号</label><input id="username" name="username" autocomplete="username" required maxlength="64" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">密码</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="72">
+      </div>
+      {{if .Error}}<p id="access-error" role="alert">{{.Error}}</p>{{end}}
+      <button class="primary" type="submit">登录</button>
+    </form>
+    {{end}}
+    <footer class="session-note">会话最长保留 8 小时；30 分钟无访问后失效。</footer>
+  </main>
+</body>
+</html>

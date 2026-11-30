@@ -1,0 +1,17 @@
+title = "AgentHarbor"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic fixtures and documentation env-var names"
+paths = [
+  '''(^|/)tests/''',
+  '''_test\.go$''',
+  '''(^|/)eval/corpus/''',
+  '''(^|/)docs/''',
+]
+regexes = [
+  '''TRAP_(ADMIN|SENSOR|APPROVER|NODE)_TOKEN''',
+  '''TRAP_(AUDIT|PRIVACY|EVIDENCE|CORRELATION)_KEY''',
+]

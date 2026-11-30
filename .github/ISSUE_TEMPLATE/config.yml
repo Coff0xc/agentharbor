@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security advisory
+    url: https://github.com/Coff0xc/agentharbor/security/advisories/new
+    about: Report a vulnerability in AgentHarbor privately. Do not file a public issue.
+  - name: Discussions / questions
+    url: https://github.com/Coff0xc/agentharbor/issues/new/choose
+    about: Use a bug or feature template. Strip hostnames, tokens, and visitor IPs first.

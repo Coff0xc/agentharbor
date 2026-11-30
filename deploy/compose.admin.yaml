@@ -1,0 +1,63 @@
+name: agentharbor-admin
+
+x-admin-runtime: &admin-runtime
+  network_mode: host
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 64
+  mem_limit: 128m
+  cpus: 0.5
+  logging: {driver: json-file, options: {max-size: "5m", max-file: "3"}}
+  stop_grace_period: 15s
+
+services:
+  access:
+    <<: *admin-runtime
+    image: ${TRAP_ACCESS_IMAGE:-agentharbor:2.10.1}
+    command: [serve, access, --host, 127.0.0.1, --port, "9082"]
+    env_file: ["${TRAP_ACCESS_ENV_FILE:-../access.env}"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=8m"]
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9082/_access/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  gateway:
+    <<: *admin-runtime
+    image: nginx:stable-alpine@sha256:8eb2b5540eae779603cc3db84b3986a15ecb5308b54303146eee9837c137b51a
+    user: "101:101"
+    entrypoint: [nginx, -g, "daemon off;"]
+    volumes: [./nginx.admin.conf:/etc/nginx/nginx.conf:ro]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m,uid=101,gid=101"]
+    depends_on:
+      access: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9080/_admin/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  https:
+    <<: *admin-runtime
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      TRAP_ADMIN_HOST: ${TRAP_ADMIN_HOST:?Set the public management IP or DNS name}
+      TRAP_ADMIN_ACME_CA: ${TRAP_ADMIN_ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    volumes:
+      - ./Caddyfile.admin:/etc/caddy/Caddyfile:ro
+      - admin-tls:/data
+    tmpfs: ["/config:rw,noexec,nosuid,nodev,size=4m", "/tmp:rw,noexec,nosuid,nodev,size=8m"]
+    depends_on:
+      gateway: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9081/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  admin-tls: {}

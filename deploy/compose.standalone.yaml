@@ -1,0 +1,166 @@
+name: agentharbor-production
+
+x-runtime: &runtime
+  image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+  networks: [isolated]
+  dns: [127.0.0.1]
+  dns_search: ["."]
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+  stop_grace_period: 20s
+
+services:
+  control:
+    <<: *runtime
+    command: [serve, control, --host, 0.0.0.0, --port, "9000"]
+    env_file: ["${TRAP_HUB_ENV_FILE:-../hub.env}", "${TRAP_AI_ENV_FILE:-../aidecoy.env}"]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+      TRAP_AIDECOY_DATABASE: /ai-data/ai-events.db
+      TRAP_AIDECOY_GATEWAY: /scenario/gateway.json
+    volumes:
+      - control-data:/data
+      - ai-data:/ai-data:ro
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}:/scenario:ro
+    ports: ["127.0.0.1:${TRAP_ADMIN_PORT:-9000}:9000"]
+    mem_limit: 512m
+    cpus: 2.0
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9000/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  sensor:
+    <<: *runtime
+    command: [serve, sensor, --host, 0.0.0.0, --port, "8080"]
+    env_file: ["${TRAP_NODE_ENV_FILE:-../node.env}"]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://control:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:-public-01}-http
+      TRAP_SCENARIO_BUNDLE: /scenario/bundle.json
+      TRAP_MCP_ENABLED: "true"
+      TRAP_REDIS_PORT: "6379"
+      TRAP_FTP_PORT: "2121"
+      TRAP_MYSQL_PORT: "3306"
+      TRAP_SMTP_PORT: "2525"
+    volumes:
+      - sensor-data:/data
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}:/scenario:ro
+    ports:
+      - "${TRAP_HTTP_PORT:-80}:8080"
+      - "6379:6379"
+      - "2121:2121"
+      - "3306:3306"
+      - "2525:2525"
+    mem_limit: 256m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:8080/_sensor/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  terminal:
+    <<: *runtime
+    command: [serve, terminal, --host, 0.0.0.0, --port, "2222"]
+    env_file: ["${TRAP_NODE_ENV_FILE:-../node.env}"]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://control:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:-public-01}-ssh
+      TRAP_SSH_PORT: "2222"
+      TRAP_SCENARIO_BUNDLE: /scenario/bundle.json
+      TRAP_SCENARIO_ROLE: ops
+    volumes:
+      - terminal-data:/data
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}:/scenario:ro
+    ports: ["${TRAP_SSH_PORT:-2222}:2222"]
+    mem_limit: 384m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, terminal-health, --host, 127.0.0.1, --port, "2222"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  public-ai:
+    <<: *runtime
+    profiles: [public-ai]
+    command: [serve, publicai, --host, 0.0.0.0, --port, "9084"]
+    env_file: ["${TRAP_NODE_ENV_FILE:-../node.env}"]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://control:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:-public-01}-http
+      TRAP_SCENARIO_BUNDLE: /scenario/bundle.json
+    volumes:
+      - public-ai-data:/data
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}:/scenario:ro
+    ports: ["127.0.0.1:9084:9084"]
+    mem_limit: 256m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9084/_publicai/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  aidecoy:
+    <<: *runtime
+    command: [serve, aidecoy, --host, 0.0.0.0, --port, "9083", --gateway, /scenario/gateway.json, --state-dir, /data, --max-events, "100000", --excerpt-bytes, "256"]
+    env_file: ["${TRAP_AI_ENV_FILE:-../aidecoy.env}"]
+    environment:
+      TRAP_AIDECOY_TRUSTED_PROXY: 172.30.81.1
+    networks: [aidecoy]
+    volumes:
+      - ai-data:/data
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}/gateway.json:/scenario/gateway.json:ro
+    ports: ["127.0.0.1:9083:9083"]
+    mem_limit: 256m
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9083/_aidecoy/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  isolated:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ah-public
+    ipam:
+      config: [{subnet: 172.30.80.0/24}]
+  aidecoy:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ah-ai
+    ipam:
+      config: [{subnet: 172.30.81.0/24}]
+
+volumes:
+  control-data: {}
+  sensor-data: {}
+  terminal-data: {}
+  ai-data: {}
+  public-ai-data: {}

@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to AgentHarbor are documented here.
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Version numbers are the `control.Version` string in `internal/control/server.go`.
+
+## [Unreleased]
+
+## [2.10.1] - 2026-11-30
+
+First public source release.
+
+### Added
+
+- Public GitHub layout: MIT license, legal/security policy, CI, issue/PR templates, Dependabot, release workflow, secret scan.
+- Credential correlation across HTTP/SSH/AI (`/api/v1/events/{id}/chain`, `TRAP_CORRELATION_KEY`, schema 11).
+- Public OpenAI-compatible adapter (`internal/publicai`, optional `public-ai` profile).
+- Scenario compiler and eval harness (`eval/scenario-01`, `eval/credential-chain-demo`, deploy-acceptance scripts).
+- Additional gateway / lure-protocol packages used by the 2.9–2.10 work.
+
+### Changed
+
+- Runtime version string set to `2.10.1`. Default compose image tag `agentharbor:2.10.1`.
+- Operator docs rewritten without deployment hostnames or addresses.
+
+### Security
+
+- Production evidence packs, vendor source mirrors, SQLite outbox samples, and operator access notes are excluded from the public tree.
+
+## [2.7.0] - 2026-11-30
+
+HTTP/SSH protocol contract, planted-credential evidence, and exec session mode.
+
+## [2.6.0] - 2026-11-30
+
+Protocol contract, POSIX-ish shell, planted SSH credentials.
+
+## [2.5.0] - 2026-11-29
+
+HTTP pause/offline passive evidence, evidence key history (schema 8), SSH terminal mode, scenario credential status. See `docs/release-v2.5.md`.
+
+## [2.4.1] - 2026-11-28
+
+Collection reliability, evidence integrity, dead-code removal.
+
+## [2.4.0] - 2026-11-28
+
+Versioned scenarios, isolated production operations, standalone compose and host egress. See `docs/release-v2.4.md`.
+
+## [2.3.0]
+
+Imported Go 2.x baseline (HTTP/SSH/MCP hub and nodes, Python 1.2 retained as oracle).

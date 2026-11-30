@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.db binary
+*.exe binary
+
+# Local operator evidence (gitignored in public tree) stays byte-for-byte if present.
+docs/evidence/** -text -whitespace

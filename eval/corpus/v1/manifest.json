@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "version": "v1",
+  "created": "2026-11-30T05:55:25Z",
+  "counts": {
+    "human": 0,
+    "script": 8,
+    "llm-agent": 0,
+    "unknown": 0
+  },
+  "provenance": [
+    "script samples are synthetic descriptions, not local captures: nmap, hydra and ollama are not installed on the build host (2026-11-30)",
+    "llm-agent samples are pending a local ollama model; zero samples, no placeholder",
+    "human samples are pending real human sessions; hand-written human behaviour does not count",
+    "public-capture schema is defined, no public traffic has been ingested"
+  ],
+  "samples_sha256": "680928807e22e43c8b74f10c72cc65b2b6b5f56cc55462e1170e03efb6d497f3"
+}

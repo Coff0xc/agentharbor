@@ -1,0 +1,12 @@
+table inet agentharbor_host {
+    chain input {
+        type filter hook input priority -5; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+        ip protocol icmp accept
+        meta l4proto ipv6-icmp accept
+        tcp dport {22, 80, 443, 2222, 8443, 2121, 2525, 3306, 6379} ct state new accept
+        counter drop
+    }
+}

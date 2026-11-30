@@ -1,0 +1,91 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	default_sni {$TRAP_ADMIN_HOST}
+	servers {
+		protocols h1 h2
+		max_header_size 16KiB
+		timeouts {
+			read_header 5s
+			read_body 15s
+			write 30s
+			idle 30s
+		}
+	}
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
+https://{$TRAP_ADMIN_HOST} {
+	bind 0.0.0.0
+	tls {
+		issuer acme {
+			dir {$TRAP_ADMIN_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+			profile shortlived
+			disable_http_challenge
+		}
+	}
+	header {
+		-Server
+		Cache-Control no-store
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	request_body {
+		max_size 1MiB
+	}
+	@management path / /assets/* /api/v1/* /metrics /_access/*
+	handle @management {
+		reverse_proxy 127.0.0.1:9080 {
+			header_up X-Forwarded-For {http.request.remote.host}
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+http://127.0.0.1:9081 {
+	bind 127.0.0.1
+	handle /healthz {
+		rewrite * /_admin/healthz
+		reverse_proxy 127.0.0.1:9080
+	}
+	handle {
+		respond 404
+	}
+}
+
+https://{$TRAP_ADMIN_HOST}:8443 {
+	bind 0.0.0.0
+	tls {
+		issuer acme {
+			dir {$TRAP_ADMIN_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+			profile shortlived
+			disable_http_challenge
+		}
+	}
+	header -Server
+	request_body {
+		max_size 128KiB
+	}
+	@api path /v1/models /v1/chat/completions /v1/responses
+	handle @api {
+		reverse_proxy 127.0.0.1:9084 {
+			header_up X-Forwarded-For {http.request.remote.host}
+			flush_interval -1
+		}
+	}
+	handle {
+		respond 404
+	}
+}

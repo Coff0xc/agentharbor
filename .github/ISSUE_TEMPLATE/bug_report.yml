@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a bug in AgentHarbor
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** paste production tokens, TLS keys, visitor IPs, or investigation packs.
+        Vulnerabilities go to [SECURITY.md](../SECURITY.md), not here.
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: What went wrong?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AgentHarbor version
+      placeholder: "2.10.1"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands or compose files. Redact hostnames and secrets.
+      placeholder: |
+        1. `go test ./internal/terminal -run TestSSHLoginWritesPlanted -v`
+        2. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Hygiene
+      options:
+        - label: This report does not include credentials, visitor data, or evidence from systems I am not authorized to operate
+          required: true

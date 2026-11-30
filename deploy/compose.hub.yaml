@@ -1,0 +1,65 @@
+name: agentharbor-hub
+
+services:
+  control:
+    image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+    build: {context: .., dockerfile: Dockerfile}
+    command: ["serve", "control", "--host", "0.0.0.0", "--port", "9000"]
+    env_file: ["${TRAP_HUB_ENV_FILE:-../.env}"]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+    ports: ["127.0.0.1:${TRAP_ADMIN_PORT:-9000}:9000"]
+    volumes: [hub-data:/data]
+    networks: [ingestion, model-egress]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 2.0
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9000/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    stop_grace_period: 20s
+
+  ingress:
+    image: nginx:stable-alpine@sha256:8eb2b5540eae779603cc3db84b3986a15ecb5308b54303146eee9837c137b51a
+    user: "101:101"
+    entrypoint: [nginx, -g, "daemon off;"]
+    ports: ["${TRAP_INGEST_BIND:-0.0.0.0}:${TRAP_INGEST_PORT:-9443}:8443"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${TRAP_TLS_DIR:-./certs}:/certs:ro
+    networks: [ingestion, edge]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m,uid=101,gid=101"]
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 1.0
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8081/healthz]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    stop_grace_period: 20s
+
+networks:
+  ingestion: {internal: true}
+  edge: {}
+  model-egress: {}
+
+volumes:
+  hub-data: {}

@@ -1,0 +1,13 @@
+table inet agentharbor_egress {
+    chain forward {
+        type filter hook forward priority -10; policy accept;
+        iifname { "br-ah-public", "br-ah-ai" } ct state established,related accept
+        iifname "br-ah-public" oifname "br-ah-public" accept
+        iifname { "br-ah-public", "br-ah-ai" } counter drop
+    }
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname { "br-ah-public", "br-ah-ai" } ct state established,related accept
+        iifname { "br-ah-public", "br-ah-ai" } counter drop
+    }
+}

@@ -1,0 +1,105 @@
+name: agentharbor-node-${TRAP_NODE_ID:?Register a node in the management console first}
+
+x-node: &node
+  image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+  env_file: ["${TRAP_NODE_ENV_FILE:-../node.env}"]
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+  volumes:
+    - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
+  pids_limit: 128
+  cpus: 1.0
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+  stop_grace_period: 20s
+
+services:
+  sensor:
+    <<: *node
+    command: ["serve", "sensor", "--host", "0.0.0.0", "--port", "8080"]
+    networks: [node-egress]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:?}-http
+    volumes:
+      - web-data:/data
+      - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
+    ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_HTTP_PORT:-8080}:8080"]
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:8080/_sensor/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  agent:
+    <<: *node
+    profiles: [internal-agent]
+    command: ["serve", "agent", "--host", "127.0.0.1", "--port", "${TRAP_AGENT_PORT:-9090}"]
+    network_mode: host
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:?}-agent
+    volumes:
+      - agent-data:/data
+      - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:${TRAP_AGENT_PORT:-9090}/_sensor/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  terminal:
+    <<: *node
+    command: ["serve", "terminal", "--host", "0.0.0.0", "--port", "2222"]
+    networks: [node-egress]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:?}-ssh
+      TRAP_SSH_PORT: "2222"
+    volumes:
+      - ssh-data:/data
+      - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
+    ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_SSH_PORT:-2222}:2222"]
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, /agentharbor, terminal-health, --host, 127.0.0.1, --port, "2222"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  public-ai:
+    <<: *node
+    profiles: [public-ai]
+    command: ["serve", "publicai", "--host", "0.0.0.0", "--port", "9084"]
+    networks: [node-egress]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_SENSOR_ID: ${TRAP_NODE_ID:?}-http
+      TRAP_SCENARIO_BUNDLE: /scenario/bundle.json
+    volumes:
+      - public-ai-data:/data
+      - ${TRAP_SCENARIO_DIR:?Set the compiled scenario directory}:/scenario:ro
+      - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
+    ports: ["127.0.0.1:9084:9084"]
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9084/_publicai/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  node-egress: {}
+
+volumes:
+  public-ai-data: {}
+  web-data: {}
+  ssh-data: {}
+  agent-data: {}

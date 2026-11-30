@@ -1,0 +1,12 @@
+AgentHarbor
+Copyright 2026 Coff0xc
+
+This product is licensed under the MIT License. See LICENSE.
+
+Third-party notices for the Go runtime dependencies are vendored under
+third_party/ and summarized in docs/third-party.md. The Docker base images
+retain their own copyright and license files.
+
+The Python tree under src/ is a retained 1.2 compatibility oracle. AsyncSSH
+2.24.1 is used under EPL-2.0 (see docs/third-party.md). It is not part of the
+Go runtime image.

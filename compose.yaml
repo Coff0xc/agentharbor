@@ -1,0 +1,118 @@
+name: agentharbor
+
+x-service: &service
+  image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  stop_grace_period: 20s
+
+services:
+  control:
+    <<: *service
+    build: .
+    command: ["serve", "control", "--host", "0.0.0.0", "--port", "9000"]
+    env_file: [.env]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+    ports: ["127.0.0.1:${TRAP_ADMIN_PORT:-9000}:9000"]
+    networks: [telemetry, model-egress]
+    volumes: [control-data:/data]
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9000/readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  sensor:
+    <<: *service
+    command: ["serve", "sensor", "--host", "0.0.0.0", "--port", "8080"]
+    env_file: [.env]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://control:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: edge-01-http
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+    ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_HTTP_PORT:-8080}:8080"]
+    networks: [telemetry]
+    volumes: [sensor-data:/data]
+    mem_limit: 256m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:8080/_sensor/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  agent:
+    <<: *service
+    profiles: [internal-agent]
+    command: ["serve", "agent", "--host", "127.0.0.1", "--port", "${TRAP_AGENT_PORT:-9090}"]
+    env_file: [.env]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://127.0.0.1:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: edge-01-agent
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+    network_mode: host
+    volumes: [agent-data:/data]
+    mem_limit: 256m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:${TRAP_AGENT_PORT:-9090}/_sensor/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  terminal:
+    <<: *service
+    command: ["serve", "terminal", "--host", "0.0.0.0", "--port", "2222"]
+    env_file: [.env]
+    environment:
+      TRAP_STATE_DIR: /data
+      TRAP_CONTROL_URL: http://control:9000
+      TRAP_CONTROL_ALLOW_HTTP: "true"
+      TRAP_SENSOR_ID: edge-01-ssh
+      TRAP_SSH_PORT: "2222"
+      TRAP_ALLOW_LEGACY_SENSORS: "false"
+    ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_SSH_PORT:-2222}:2222"]
+    networks: [telemetry]
+    volumes: [terminal-data:/data]
+    mem_limit: 384m
+    cpus: 1.0
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /agentharbor, terminal-health, --host, 127.0.0.1, --port, "2222"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  telemetry: {internal: true}
+  model-egress: {}
+
+volumes:
+  control-data: {}
+  sensor-data: {}
+  terminal-data: {}
+  agent-data: {}
