@@ -1,0 +1,21 @@
+# Guest tap may only reach the host ingest and the publicai adapter.
+# Everything else, including the rest of the host and the public internet, is dropped.
+
+table inet ah_hivm {
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+    iifname "tap-ahhivm" oifname "tap-ahhivm" accept
+    iifname "tap-ahhivm" ip daddr 10.77.0.1 tcp dport 19091 accept
+    iifname "tap-ahhivm" ip daddr 10.77.0.1 tcp dport 19084 accept
+    iifname "tap-ahhivm" ct state established,related accept
+    oifname "tap-ahhivm" ct state established,related accept
+    oifname "tap-ahhivm" ip saddr 10.77.0.1 tcp dport { 22, 80, 8080 } accept
+  }
+  chain input {
+    type filter hook input priority 0; policy accept;
+    iifname "tap-ahhivm" ct state established,related accept
+    iifname "tap-ahhivm" ip daddr 10.77.0.1 tcp dport 19091 accept
+    iifname "tap-ahhivm" ip daddr 10.77.0.1 tcp dport 19084 accept
+    iifname "tap-ahhivm" drop
+  }
+}
