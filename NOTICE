@@ -1,7 +1,7 @@
 AgentHarbor
 Copyright 2026 Coff0xc
 
-This product is licensed under the MIT License. See LICENSE.
+This product is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE.
 
 Third-party notices for the Go runtime dependencies are vendored under
 third_party/ and summarized in docs/third-party.md. The Docker base images

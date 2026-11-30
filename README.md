@@ -1,7 +1,7 @@
 # AgentHarbor
 
 [![CI](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
 [![Version](https://img.shields.io/badge/version-2.10.1-informational.svg)](CHANGELOG.md)
 
@@ -132,4 +132,4 @@ uv run --locked --extra dev pytest
 
 ## License
 
-[MIT](LICENSE). Contributions are under MIT. See [NOTICE](NOTICE) for third-party notices, [CONTRIBUTING.md](CONTRIBUTING.md) for patches, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+[AGPL-3.0](LICENSE). Contributions are under AGPL-3.0. If you run a modified version as a network service, you must offer complete corresponding source. See [NOTICE](NOTICE) for third-party notices, [CONTRIBUTING.md](CONTRIBUTING.md) for patches, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

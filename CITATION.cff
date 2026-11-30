@@ -6,7 +6,7 @@ authors:
   - name: Coff0xc
     website: https://github.com/Coff0xc
 repository-code: https://github.com/Coff0xc/agentharbor
-license: MIT
+license: AGPL-3.0
 version: 2.10.1
 date-released: "2026-11-30"
 abstract: >-

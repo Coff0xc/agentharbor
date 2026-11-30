@@ -4,7 +4,7 @@ Thank you for your interest.
 
 ## License and legal
 
-By contributing you agree that your contribution is licensed under the [MIT License](LICENSE). Commercial use and derivative works are allowed. Unauthorized use against systems you do not have written authorization to instrument remains illegal.
+By contributing you agree that your contribution is licensed under the [GNU Affero General Public License v3.0](LICENSE). Combined or modified versions that users interact with over a network must offer complete corresponding source. Unauthorized use against systems you do not have written authorization to instrument remains illegal.
 
 Read [LEGAL.md](LEGAL.md) and [SECURITY.md](SECURITY.md) before you send a patch.
 

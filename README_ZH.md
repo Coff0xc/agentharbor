@@ -1,7 +1,7 @@
 # AgentHarbor
 
 [![CI](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
 [![Version](https://img.shields.io/badge/version-2.10.1-informational.svg)](CHANGELOG.md)
 
@@ -75,4 +75,4 @@ chmod 600 hub.env
 
 ## 许可
 
-[MIT](LICENSE)。贡献同样按 MIT。第三方声明见 [NOTICE](NOTICE) 与 [docs/third-party.md](docs/third-party.md)。
+[AGPL-3.0](LICENSE)。贡献同样按 AGPL-3.0。若以网络服务方式运行修改版，必须提供完整对应源码。第三方声明见 [NOTICE](NOTICE) 与 [docs/third-party.md](docs/third-party.md)。
