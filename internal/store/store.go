@@ -677,6 +677,7 @@ func (value *Store) Overview(ctx context.Context) (map[string]any, error) {
 		"suspected":       "SELECT COUNT(*) FROM sessions WHERE classification='suspected_agent'",
 		"planted":         "SELECT COUNT(*) FROM sessions WHERE instr(signals, 'planted_credential') > 0",
 		"credential_uses": "SELECT COUNT(*) FROM events WHERE COALESCE(credential_id,'') != ''",
+		"alerts_open":     "SELECT COUNT(*) FROM alerts WHERE status='open'",
 	} {
 		count := 0
 		if err := value.DB.QueryRowContext(ctx, query).Scan(&count); err != nil {
@@ -782,9 +783,49 @@ func (value *Store) Overview(ctx context.Context) (map[string]any, error) {
 	if err := value.DB.QueryRowContext(ctx, "SELECT COALESCE(SUM(calls),0) FROM budget WHERE day=?", today).Scan(&calls); err != nil {
 		return nil, err
 	}
+	recent, err := value.RecentEvents(ctx, 40)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{"counters": counters, "classifications": classifications, "policy": policy,
 		"states": groups["states"], "protocols": groups["protocols"], "timeline": timeline, "sensors": sensors,
-		"llm_calls_today": calls, "server_time": now}, nil
+		"recent": recent, "llm_calls_today": calls, "server_time": now}, nil
+}
+
+// RecentEvents is the operator feed: newest activity first, same shape Canary/HFish
+// put on the home page (time, node, protocol, action).
+func (value *Store) RecentEvents(ctx context.Context, limit int) ([]map[string]any, error) {
+	if limit < 1 {
+		limit = 20
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	rows, err := value.DB.QueryContext(ctx, `SELECT e.id,e.created,e.session_id,s.sensor_id,s.peer_ref,s.transport,
+		e.target,e.method,e.signals,COALESCE(e.credential_id,''),COALESCE(e.placement_id,''),s.classification
+		FROM events e JOIN sessions s ON s.id=e.session_id ORDER BY e.created DESC, e.id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []map[string]any{}
+	for rows.Next() {
+		var id, sessionID, sensorID, peerRef, transport, target, method, signalsRaw, cred, place, class string
+		var created float64
+		if err := rows.Scan(&id, &created, &sessionID, &sensorID, &peerRef, &transport, &target, &method, &signalsRaw, &cred, &place, &class); err != nil {
+			return nil, err
+		}
+		var signals []string
+		if json.Unmarshal([]byte(signalsRaw), &signals) != nil {
+			signals = []string{}
+		}
+		result = append(result, map[string]any{
+			"id": id, "created": created, "session_id": sessionID, "sensor_id": sensorID,
+			"peer_ref": peerRef, "transport": transport, "target": target, "method": method,
+			"signals": signals, "credential_id": cred, "placement_id": place, "classification": class,
+		})
+	}
+	return result, rows.Err()
 }
 func (value *Store) ReserveBudget(ctx context.Context, sessionID string, daily, perSession int) (bool, error) {
 	allowed := false

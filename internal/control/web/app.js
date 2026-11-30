@@ -1,24 +1,47 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const state = { token: "", tab: "overview", policy: null, selected: null, offset: 0, nextSeq: 0, refreshing: false, nodes: [], alertOffset: 0, nodeAction: null, provisioning: null, evidenceSeq: 0, reportSeq: 0, reportThrough: null, recordings: [], replayIndex: 0, replayTimer: null, evidenceGeneration: 0, agentOffset: 0, agentEvents: [], agentBaselines: [], agentEditRef: "", detailRequest: 0, sessionRules: [], sourceIdentities: [], identityRequest: 0, sourceRuleOffset: 0, sourceRuleRequest: 0, sessionListRequest: 0, alertListRequest: 0 };
-const workspaceTitles = { overview: "总览", sessions: "会话", agents: "内部代理", policy: "策略", audit: "审计", nodes: "节点", alerts: "告警", operations: "蜜饵", sources: "忽略来源" };
+const workspaceTitles = { overview: "总览", sessions: "会话", agents: "内部代理", policy: "策略", audit: "审计", nodes: "节点", alerts: "告警", operations: "诱饵", sources: "忽略来源" };
 Object.assign(state, { sshOffset: 0, sshListRequest: 0, sshEvidenceRequest: 0, policyRequest: 0, policyScope: null, policyToken: "", policyLoading: false, policySaving: false, policyMutation: 0, activityRequest: 0, activityOffset: 0 });
 const workspaceDescriptions = {
-  overview: "节点状态、会话量与蜜饵命中。合法业务不应触发蜜罐。",
-  sessions: "按时间查看一次会话的请求与命令；解密证据记入审计。",
-  agents: "节点本机代理是否触及蜜饵或越出基线。",
+  overview: "最近活动、节点状态与诱饵命中。",
+  sessions: "按时间查看请求与命令。读取来源地址记入审计。",
+  agents: "本机代理是否触及诱饵或越出基线。",
   policy: "观察、交互验证或暂停。仅作用于蜜罐入口。",
-  audit: "策略变更、证据读取与导出记录。",
+  audit: "策略变更、证据读取与导出。",
   nodes: "探针心跳、待发送队列与接入凭据。",
-  alerts: "需接手或关闭的事项。优先级不是攻击确认。",
-  operations: "蜜饵生命周期与外发通知。",
-  sources: "已核实来源可限时从列表隐藏；采集与证据不停。"
+  alerts: "需接手或关闭的事项。",
+  operations: "诱饵生命周期与外发通知。",
+  sources: "已核实来源可从列表隐藏；采集与证据不停。"
 };
 const labels = { observed: "初次访问", probing: "持续探测", engaged: "深入交互", canary: "跟随诱饵", unknown: "待判断", automation: "自动化", suspected_agent: "待复核", sensitive_path: "敏感路径", sql_probe: "SQL 探测", shell_probe: "命令探测", scanner: "扫描器标识", planted_credential: "投放凭据已使用", semantic_followup: "跟随会话诱饵", challenge_issued: "已投放会话诱饵", observe: "观察", adaptive: "交互验证", paused: "暂停", policy_changed: "策略变更", policy_expired: "策略到期", events_exported: "事件导出", retention_pruned: "到期清理" };
 const targets = { root: "/", login: "/admin", config: "配置", robots: "/robots.txt", status: "状态", projects: "项目目录", debug: "诊断", canary: "会话诱饵", unknown: "未识别", ssh_login: "SSH 登录", pwd: "pwd", ls: "ls", cat_config: "读取配置", cat_passwd: "读取账户文件", cd_app: "cd /srv/portal", cd_root: "cd /", id: "id", uname: "uname", whoami: "whoami", help: "help", exit: "exit" };
-Object.assign(labels, { suspected_agent: "待复核", canary: "跟随诱饵", adaptive: "交互验证", challenge_issued: "已投放会话诱饵", semantic_followup: "跟随会话诱饵", agent_baseline_saved: "代理基线已保存", agent_action_recorded: "代理动作已记录", agent_evidence_read: "代理证据已读取", decoy_created: "蜜饵已创建", decoy_rotated: "蜜饵已轮换", decoy_revoked: "蜜饵已撤销", decoy_deleted: "蜜饵已删除", decoy_hit_classified: "蜜饵命中已核查" });
+Object.assign(labels, { suspected_agent: "待复核", canary: "跟随诱饵", adaptive: "交互验证", challenge_issued: "已投放会话诱饵", semantic_followup: "跟随会话诱饵", agent_baseline_saved: "代理基线已保存", agent_action_recorded: "代理动作已记录", agent_evidence_read: "代理证据已读取", decoy_created: "诱饵已创建", decoy_rotated: "诱饵已轮换", decoy_revoked: "诱饵已撤销", decoy_deleted: "诱饵已删除", decoy_hit_classified: "诱饵命中已核查" });
 const fmtTime = (v) => new Date(v * 1000).toLocaleString("zh-CN", { hour12: false });
 const num = (v) => Number(v).toLocaleString("zh-CN");
+function eventAction(item) {
+  const signals = item.signals || [];
+  if (item.credential_id || signals.includes("planted_credential")) return "使用投放凭据";
+  if (signals.includes("scanner")) return "扫描器探测";
+  if (signals.includes("sql_probe")) return "SQL 探测";
+  if (signals.includes("shell_probe")) return "命令探测";
+  return `${item.method || ""} ${targets[item.target] || item.target || ""}`.trim();
+}
+function renderRecent(items) {
+  const rows = $("recent-rows");
+  if (!rows) return;
+  rows.replaceChildren();
+  $("recent-empty").hidden = items.length !== 0;
+  for (const item of items) {
+    const row = node("tr", undefined, "recent-row");
+    row.tabIndex = 0;
+    const mark = (item.credential_id || (item.signals || []).includes("planted_credential")) ? "诱饵命中" : (labels[item.classification] || "");
+    row.append(node("td", fmtTime(item.created)), node("td", item.sensor_id), node("td", (item.transport || "").toUpperCase()), node("td", eventAction(item)), node("td", mark));
+    row.addEventListener("click", () => { openTab("sessions"); loadDetail(item.session_id).catch((error) => notify(error.message, true)); });
+    row.addEventListener("keydown", (event) => { if (event.key === "Enter") row.click(); });
+    rows.append(row);
+  }
+}
 function node(tag, text, cls) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; }
 function notify(message, error = false) { $("notice").textContent = message; $("notice").className = error ? "notice error" : "notice"; $("notice").hidden = false; }
 async function api(path, options = {}) {
@@ -84,16 +107,16 @@ function renderOperationalSummary(data) {
   const uses = data.counters.credential_uses || 0;
   const active = data.counters.active || 0;
   if (planted || uses) {
-    $("brief-title").textContent = planted ? `${num(planted)} 个会话触发蜜饵` : `投放凭据被使用 ${num(uses)} 次`;
-    $("brief-description").textContent = `近 15 分钟活跃 ${num(active)}。投放凭据被用于认证或调用即记为命中，可作为处置依据。`;
+    $("brief-title").textContent = planted ? `${num(planted)} 个会话出现诱饵命中` : `投放凭据被使用 ${num(uses)} 次`;
+    $("brief-description").textContent = `近 15 分钟活跃 ${num(active)}。未关闭告警 ${num(data.counters.alerts_open || 0)}。`;
   } else if (data.counters.sessions) {
-    $("brief-title").textContent = `${num(data.counters.sessions)} 个会话，尚无蜜饵命中`;
-    $("brief-description").textContent = `近 15 分钟活跃 ${num(active)}。进入蜜罐不等于使用了投放凭据。`;
+    $("brief-title").textContent = `${num(data.counters.sessions)} 个会话`;
+    $("brief-description").textContent = `近 15 分钟活跃 ${num(active)}。未关闭告警 ${num(data.counters.alerts_open || 0)}。`;
   } else {
     $("brief-title").textContent = "暂无会话";
-    $("brief-description").textContent = "节点在线后，新流量将出现在会话列表。";
+    $("brief-description").textContent = "节点上线后，最近活动将显示在下方。";
   }
-  $("brief-status").textContent = offline.length ? "节点异常" : data.sensors.length ? "正在接收" : "等待节点";
+  $("brief-status").textContent = offline.length ? "节点超时" : data.sensors.length ? "在线" : "等待节点";
   $("brief-status").className = `badge ${offline.length ? "warn" : data.sensors.length ? "good" : ""}`;
   const attention = $("attention-list"); attention.replaceChildren();
   function item(title, description, buttonLabel, tab, tone, callback) {
@@ -102,7 +125,7 @@ function renderOperationalSummary(data) {
     row.append(node("span", undefined, `attention-marker ${tone}`), body, actionButton(buttonLabel, callback || (() => openTab(tab))));
     attention.append(row);
   }
-  item(planted || uses ? `蜜饵命中 ${num(uses || planted)}` : "尚无蜜饵命中", planted || uses ? "查看哪一项投放凭据被用于认证或调用。" : "命中数为零表示投放凭据尚未被使用。", "蜜饵命中", "aidecoy", planted || uses ? "warn" : "good", () => { openTab("aidecoy"); loadAIDecoy().catch((error) => notify(error.message, true)); });
+  item(planted || uses ? `诱饵命中 ${num(uses || planted)}` : "尚无诱饵命中", planted || uses ? "查看被使用的投放凭据。" : "投放凭据尚未被用于认证或调用。", "诱饵命中", "aidecoy", planted || uses ? "warn" : "good", () => { openTab("aidecoy"); loadAIDecoy().catch((error) => notify(error.message, true)); });
   item(data.counters.sessions ? `会话 ${num(data.counters.sessions)}` : "尚无会话", "按时间查看请求与命令。", "会话", "sessions", data.counters.sessions ? "good" : "");
   const summary = data.runtime_status?.node_summary;
   item(summary ? `${num(summary.online)} / ${num(summary.registered)} 节点在线` : offline.length ? `${num(offline.length)} 个探针心跳超时` : data.sensors.length ? `${num(data.sensors.length)} 个探针在线` : "尚未收到心跳",
@@ -139,8 +162,10 @@ function renderRuntimeStatus(status) {
 function renderOverview(data) {
   renderOperationalSummary(data);
   $("sessions-count").textContent = num(data.counters.sessions); $("events-count").textContent = num(data.counters.interactions);
-  $("planted-count").textContent = num(data.counters.planted || 0); $("active-count").textContent = num(data.counters.active);
-  $("planted-metric").classList.toggle("hot", (data.counters.planted || 0) > 0);
+  $("planted-count").textContent = num(data.counters.planted || data.counters.credential_uses || 0);
+  $("alerts-open-count").textContent = num(data.counters.alerts_open || 0);
+  $("planted-metric").classList.toggle("hot", (data.counters.planted || data.counters.credential_uses || 0) > 0);
+  renderRecent(data.recent || []);
   $("current-mode").textContent = `中心默认：${labels[data.policy.mode]}`;
   $("mode-description").textContent = data.policy.expires_at ? `有效至 ${fmtTime(data.policy.expires_at)}，到期回到观察` : "未设置到期时间";
   $("model-state").hidden = true; $("model-budget").hidden = true;

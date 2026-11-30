@@ -1,11 +1,11 @@
 "use strict";
-workspaceTitles.aidecoy = "蜜饵命中";
-workspaceDescriptions.aidecoy = "投放凭据被用于认证或调用的记录。命中可取证，不表示攻击者身份。";
+workspaceTitles.aidecoy = "诱饵命中";
+workspaceDescriptions.aidecoy = "投放凭据被用于认证或调用。命中可取证，不表示攻击者身份。";
 const aiPanel = node("section", undefined, "tab-panel");
 aiPanel.id = "aidecoy-panel";
 aiPanel.hidden = true;
 const aiCard = node("section", undefined, "panel");
-aiCard.append(node("h2", "投放凭据使用记录"));
+aiCard.append(node("h2", "诱饵命中"));
 const aiStatus = node("p", "等待读取部署状态。", "muted");
 const aiWarnings = node("div", undefined, "compact-list");
 aiWarnings.setAttribute("role", "status");
