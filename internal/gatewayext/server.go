@@ -7,8 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
+	"sort"
+	"strconv"
 	"strings"
+
+	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/Coff0xc/agentharbor/internal/gateway"
 
@@ -29,6 +34,7 @@ type Server struct {
 	Listen    string
 	Honeypots map[string]string // cluster -> host:port (informational)
 	Extract   func(ctx context.Context, md map[string]string) (gateway.Input, bool)
+	Debug     bool
 }
 
 // New wires a server with the given decider and a metadata extractor.
@@ -67,6 +73,28 @@ func (value *Server) Process(srv extprocv3.ExternalProcessor_ProcessServer) erro
 		switch r := req.Request.(type) {
 		case *extprocv3.ProcessingRequest_RequestHeaders:
 			headers := headersToMap(r.RequestHeaders.Headers)
+			// Merge dynamic metadata (set by the Lua filter) into the header map
+			// so the decider sees source_ip/sni/port without trusting client headers.
+			if md := req.MetadataContext; md != nil {
+				if ns := md.GetFilterMetadata()["agentharbor.gateway"]; ns != nil {
+					for key, field := range ns.GetFields() {
+						switch field.GetKind().(type) {
+						case *structpb.Value_StringValue:
+							headers[key] = field.GetStringValue()
+						case *structpb.Value_NumberValue:
+							headers[key] = strconv.FormatFloat(field.GetNumberValue(), 'f', -1, 64)
+						}
+					}
+				}
+			}
+			if value.Debug {
+				keys := make([]string, 0, len(headers))
+				for k := range headers {
+					keys = append(keys, k)
+				}
+				sort.Strings(keys)
+				slog.Info("ext_proc_headers", "component", "gateway", "keys", strings.Join(keys, ","), "source_ip", headers["x-ah-source"])
+			}
 			if value.Extract == nil {
 				if err := srv.Send(immediateResponse(403, "gateway_no_extractor")); err != nil {
 					return err
@@ -104,42 +132,82 @@ func headersToMap(h *corev3.HeaderMap) map[string]string {
 		return out
 	}
 	for _, item := range h.Headers {
-		out[strings.ToLower(item.Key)] = item.Value
+		value := item.Value
+		if value == "" && len(item.RawValue) > 0 {
+			value = string(item.RawValue)
+		}
+		out[strings.ToLower(item.Key)] = value
 	}
 	return out
 }
 
 // responseFor turns a verdict into Envoy ext_proc directives.
+//
+// Envoy matches the route before this response is applied and caches it, so
+// ClearRouteCache is required or every request keeps the pre-decision route
+// (which, because Lua always sets x-ah-real, was the real business).
 func responseFor(v gateway.Verdict) *extprocv3.ProcessingResponse {
 	if v.Action == gateway.ActionReject {
 		return immediateResponse(403, v.Reason)
 	}
+	set, remove := headerMutation(
+		"x-ah-action", string(v.Action),
+		"x-ah-cluster", clusterName(v),
+		"x-ah-reason", v.Reason,
+		"x-ah-sticky", v.StickyKey,
+	)
 	return &extprocv3.ProcessingResponse{
 		Response: &extprocv3.ProcessingResponse_RequestHeaders{
 			RequestHeaders: &extprocv3.HeadersResponse{
 				Response: &extprocv3.CommonResponse{
-					HeaderMutation: &extprocv3.HeaderMutation{SetHeaders: headers(
-						"x-ah-action", string(v.Action),
-						"x-ah-cluster", v.Cluster,
-						"x-ah-reason", v.Reason,
-						"x-ah-sticky", v.StickyKey,
-					)},
+					ClearRouteCache: true,
+					HeaderMutation:  &extprocv3.HeaderMutation{SetHeaders: set, RemoveHeaders: remove},
 				},
 			},
 		},
 	}
 }
 
-// headers builds Envoy header options; empty values are omitted.
-func headers(pairs ...string) []*corev3.HeaderValueOption {
-	out := []*corev3.HeaderValueOption{}
+// clusterName maps a verdict onto an Envoy cluster. Divert uses the named
+// honeypot; pass/mirror leave the cluster header empty because those routes
+// key off x-ah-action plus the Lua-injected x-ah-real.
+func clusterName(v gateway.Verdict) string {
+	if v.Action != gateway.ActionDivert {
+		return ""
+	}
+	name := v.Cluster
+	if name == "" {
+		return ""
+	}
+	if strings.HasPrefix(name, "honeypot-") || strings.HasPrefix(name, "real-") {
+		return name
+	}
+	return "honeypot-" + name
+}
+
+// headerMutation builds Envoy header options. Envoy 1.31+ ignores the
+// deprecated string Value field on the wire and reads RawValue; empty values
+// are listed in remove_headers so a reused stream cannot inherit a stale one.
+func headerMutation(pairs ...string) ([]*corev3.HeaderValueOption, []string) {
+	var set []*corev3.HeaderValueOption
+	var remove []string
 	for i := 0; i+1 < len(pairs); i += 2 {
 		if pairs[i+1] == "" {
+			remove = append(remove, pairs[i])
 			continue
 		}
-		out = append(out, &corev3.HeaderValueOption{Header: &corev3.HeaderValue{Key: pairs[i], Value: pairs[i+1]}})
+		set = append(set, &corev3.HeaderValueOption{
+			Header:       &corev3.HeaderValue{Key: pairs[i], RawValue: []byte(pairs[i+1])},
+			AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
+		})
 	}
-	return out
+	return set, remove
+}
+
+// headers is the historical helper used by immediateResponse.
+func headers(pairs ...string) []*corev3.HeaderValueOption {
+	set, _ := headerMutation(pairs...)
+	return set
 }
 
 func immediateResponse(code uint32, reason string) *extprocv3.ProcessingResponse {

@@ -2,8 +2,8 @@ package gateway
 
 import (
 	"fmt"
-	"html/template"
 	"strings"
+	"text/template"
 )
 
 // Config is the input to the Envoy bootstrap generator.
@@ -55,14 +55,19 @@ var bootstrap = template.Must(template.New("envoy").Parse(`static_resources:
               inline_code: |
                 function envoy_on_request(request_handle)
                   local headers = request_handle:headers()
-                  local src = request_handle:streamInfo():downstreamDirectRemoteAddress()
-                  if src then headers:add("x-ah-source", src:ip()) end
-                  local host = headers:get(":authority") or ""
+                  -- Strip any client-supplied decision headers first.
+                  headers:remove("x-ah-source")
+                  headers:remove("x-ah-action")
+                  headers:remove("x-ah-cluster")
+                  headers:remove("x-ah-reason")
+                  headers:remove("x-ah-sticky")
+                  headers:remove("x-ah-real")
+                  local ok, err = pcall(function()
+                    local src = request_handle:streamInfo():downstreamDirectRemoteAddress()
+                    if src then headers:add("x-ah-source", string.gsub(tostring(src), ":[0-9]+$", "")) end
+                  end)
+                  if not ok then request_handle:logErr("gateway lua: " .. tostring(err)) end
                   headers:add("x-ah-real", "{{ .RealName }}")
-                  local sni = request_handle:streamInfo():downstreamSslConnection()
-                  if sni then headers:add("x-ah-sni", sni:sniServerName() or "") end
-                  local port = request_handle:streamInfo():downstreamDirectRemoteAddress()
-                  if port then headers:add("x-ah-port", tostring(port:port())) end
                 end
           - name: envoy.filters.http.ext_proc
             typed_config:
@@ -80,6 +85,10 @@ var bootstrap = template.Must(template.New("envoy").Parse(`static_resources:
                 request_trailer_mode: SKIP
                 response_trailer_mode: SKIP
               message_timeout: 0.2s
+              metadata_options:
+                forwarding_namespaces:
+                  untyped:
+                  - agentharbor.gateway
           - name: envoy.filters.http.router
             typed_config:
               "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
@@ -232,8 +241,12 @@ func (cfg Config) Render() (string, error) {
 	return out.String(), nil
 }
 
-// Routes renders the route configuration: header-driven, with a fail-closed
-// default that never targets the real business.
+// Routes renders the route configuration. Envoy caches the matched route
+// before ext_proc returns, so the decision service MUST set
+// clear_route_cache; these matches then run against the headers it set.
+// Each match uses a single headers: list — a second headers: key in YAML
+// overwrites the first, which previously made the mirror route match every
+// request the Lua filter tagged with x-ah-real.
 func (cfg Config) Routes() (string, error) {
 	if cfg.DefaultCluster == "" {
 		return "", fmt.Errorf("default cluster is required")
@@ -246,7 +259,7 @@ func (cfg Config) Routes() (string, error) {
   name: public_routes
   virtual_hosts:
   - name: public
-    domains: ["*"]
+    domains: [ "*" ]
     routes:
 `)
 	// Diverted traffic goes to the honeypot named by the decision header.
@@ -266,7 +279,6 @@ func (cfg Config) Routes() (string, error) {
         headers:
         - name: x-ah-action
           string_match: { exact: mirror }
-        headers:
         - name: x-ah-real
           string_match: { exact: %s }
       route:
@@ -286,7 +298,6 @@ func (cfg Config) Routes() (string, error) {
         headers:
         - name: x-ah-action
           string_match: { exact: pass }
-        headers:
         - name: x-ah-real
           string_match: { exact: %s }
       route:
