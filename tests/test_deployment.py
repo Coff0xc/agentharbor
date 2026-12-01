@@ -106,6 +106,84 @@ def compose(project, env_file, compose_file, *args, override=None, check=True):
     return result
 
 
+def scenario_dir(directory):
+    """Resolve a compiled scenario directory for node Compose files.
+
+    compose.node.yaml requires TRAP_SCENARIO_DIR even though this test
+    never starts the public-ai profile; compose config interpolates the
+    whole file. Prefer the scenario the workflow fixture step already
+    generated; otherwise generate one with the built image so the test
+    also works outside CI.
+    """
+    fixture = os.environ.get("AGENTHARBOR_FIXTURE_DIR", "")
+    if fixture:
+        env_file = Path(fixture) / "compose.env"
+        if env_file.is_file():
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                if line.startswith("TRAP_SCENARIO_DIR="):
+                    return line.split("=", 1)[1].strip()
+    spec = directory / "scenario-spec.json"
+    expiry = (datetime.now(UTC) + timedelta(days=1)).isoformat().replace("+00:00", "Z")
+    spec.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "id": "ci-scenario",
+                "revision": 1,
+                "project_name": "Synthetic CI Application",
+                "base_url": "https://api.example.test/v1",
+                "model_id": "ci-assistant-v1",
+                "roles": [
+                    {"id": "ops", "kind": "ssh", "connects_to": ["inference"]},
+                    {"id": "portal", "kind": "web", "connects_to": ["inference"]},
+                    {"id": "inference", "kind": "ai"},
+                ],
+                "placements": [
+                    {
+                        "id": "ops-ai-config",
+                        "role_id": "ops",
+                        "path": "/srv/app/ai.env",
+                        "expires_at": expiry,
+                    },
+                    {
+                        "id": "portal-old-config",
+                        "role_id": "portal",
+                        "path": "/backups/application.env",
+                        "expires_at": expiry,
+                    },
+                ],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    destination = directory / "scenario"
+    ownership = ["--user", f"{os.getuid()}:{os.getgid()}"] if os.name != "nt" else []
+    subprocess.run(  # noqa: S603 - fixed image and generated destination.
+        [
+            shutil.which("docker"),
+            "run",
+            "--rm",
+            *ownership,
+            "-v",
+            f"{directory}:/work",
+            "agentharbor:2.0.0",
+            "scenario",
+            "generate",
+            "--spec",
+            "/work/scenario-spec.json",
+            "--output",
+            "/work/scenario",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    return destination.as_posix()
+
+
 def initialize(destination):
     ownership = ["--user", f"{os.getuid()}:{os.getgid()}"] if os.name != "nt" else []
     subprocess.run(  # noqa: S603 - fixed image and generated destination.
@@ -198,6 +276,7 @@ async def test_two_real_nodes_tls_ssh_evidence_outage_and_response():
                 assert (await public.get(origin + "/api/v1/nodes")).status_code == 404
                 assert (await public.get(origin + "/internal/v1/policy")).status_code == 401
             node_envs = []
+            scenario = scenario_dir(directory)
             for node_id in ("lab-a", "lab-b"):
                 created = await control.post(
                     "/api/v1/nodes",
@@ -217,6 +296,7 @@ async def test_two_real_nodes_tls_ssh_evidence_outage_and_response():
                     deployment_env + f"TRAP_HTTP_PORT={web_port}\nTRAP_SSH_PORT={ssh_port}\n"
                     f"TRAP_NODE_ENV_FILE={node_env.as_posix()}\n"
                     f"TRAP_CONTROL_CA=/certs/ca.crt\nTRAP_NODE_CA_DIR={node_certs.as_posix()}\n"
+                    f"TRAP_SCENARIO_DIR={scenario}\n"
                 )
                 node_env.chmod(0o600)
                 project = "agentharbor-it-" + run_id + "-" + node_id

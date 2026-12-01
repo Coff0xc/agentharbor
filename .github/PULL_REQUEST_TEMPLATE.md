@@ -19,4 +19,4 @@
 - [ ] `go test ./...` passes
 - [ ] `go vet ./...` passes
 - [ ] CHANGELOG.md updated if user-facing
-- [ ] I agree to license my contribution under the [MIT License](../LICENSE)
+- [ ] I agree to license my contribution under the [GNU Affero General Public License v3.0](../LICENSE)

@@ -45,6 +45,8 @@ var/
 
 # Build
 dist/
+deploy/firecracker/bin/
+deploy/firecracker/*.ext4
 coverage.out
 /agentharbor
 /agentharbor.exe

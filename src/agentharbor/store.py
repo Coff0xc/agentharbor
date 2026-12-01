@@ -217,8 +217,12 @@ class Store:
                     (
                         "SELECT COUNT(*) AS sessions, COALESCE(SUM(steps),0) AS int"
                         "eractions, COALESCE(SUM(classification='suspected_agent'),"
-                        "0) AS suspected, COALESCE(SUM(last_seen>?),0) AS active FR"
-                        "OM sessions"
+                        "0) AS suspected, COALESCE(SUM(last_seen>?),0) AS active, "
+                        "(SELECT COALESCE(SUM(instr(signals,'planted_credential')"
+                        ">0),0) FROM sessions) AS planted, (SELECT COUNT(*) FR"
+                        "OM events WHERE instr(signals,'planted_credential')>0)"
+                        " AS credential_uses, (SELECT COUNT(*) FROM alerts WHER"
+                        "E status='open') AS alerts_open FROM sessions"
                     ),
                     (now - 900,),
                 ).fetchone()

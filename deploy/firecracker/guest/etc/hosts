@@ -1,0 +1,5 @@
+127.0.0.1 localhost
+127.0.0.1 orchard-ops-01 app.orchard.internal ops.orchard.internal
+10.77.0.2 orchard-ops-01
+10.77.0.1 host.orchard.internal
+::1 localhost ip6-localhost ip6-loopback

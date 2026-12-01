@@ -37,6 +37,25 @@ func TestBootstrapRendersFailClosed(t *testing.T) {
 	}
 }
 
+func TestRoutesSingleHeadersKey(t *testing.T) {
+	cfg := Config{RealClusters: map[string]string{"app": "10.0.0.10:8443"}, HoneypotClusters: map[string]string{"hp": "x"}, DefaultCluster: "hp"}
+	routes, err := cfg.Routes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A second headers: key under the same match overwrites the first in YAML,
+	// which previously made the mirror route match every Lua-tagged request.
+	if strings.Contains(routes, "exact: mirror }\n        headers:") {
+		t.Fatal("duplicate headers keys would ignore x-ah-action on the mirror route")
+	}
+	if strings.Contains(routes, "exact: pass }\n        headers:") {
+		t.Fatal("duplicate headers keys would ignore x-ah-action on the pass route")
+	}
+	if !strings.Contains(routes, "exact: mirror }\n        - name: x-ah-real") {
+		t.Fatal("mirror route must match both x-ah-action and x-ah-real")
+	}
+}
+
 func TestRoutesRefuseRealDefault(t *testing.T) {
 	cfg := Config{RealClusters: map[string]string{"app": "10.0.0.10:8443"}, HoneypotClusters: map[string]string{"hp": "x"}, DefaultCluster: "app"}
 	if _, err := cfg.Routes(); err == nil {
