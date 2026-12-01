@@ -288,7 +288,7 @@ async def test_investigation_node_list_report_and_logout(tmp_path):
             await expect(page.locator("#node-rows tr")).to_have_count(2)
             await page.locator('[data-tab="sessions"]').click()
             await page.locator("#classification").select_option("suspected_agent")
-            await page.locator("#session-rows tr").filter(has_text="智能体线索").first.click()
+            await page.locator("#session-rows tr").filter(has_text="待复核").first.click()
             await expect(page.locator("#analysis-summary")).to_contain_text("观察到的行为链")
             await expect(page.locator("#source-address strong").first).to_be_visible()
             await page.locator("#reveal-evidence").click()
@@ -364,10 +364,19 @@ async def test_source_identity_whitelist_containment_and_delayed_response():
             await page.locator("#token").fill(env["TRAP_ADMIN_TOKEN"])
             await page.locator("#login-form button").click()
             await expect(page.locator("#workspace")).to_be_visible()
-            await expect(page.locator(".nav-button")).to_have_count(9)
-            await expect(page.locator("#capability-list")).to_contain_text("来源处置")
+            await expect(page.locator(".nav-button")).to_have_count(10)
+            await expect(page.locator("#capability-list")).to_contain_text("限时封禁来源")
             await page.screenshot(path=str(result_file.parent / "overview-desktop.png"))
-            for tab in ("alerts", "agents", "sources", "policy", "nodes", "operations", "audit"):
+            for tab in (
+                "alerts",
+                "agents",
+                "aidecoy",
+                "sources",
+                "policy",
+                "nodes",
+                "operations",
+                "audit",
+            ):
                 await page.locator(f'[data-tab="{tab}"]').click()
                 await expect(page.locator(f"#{tab}-panel")).to_be_visible()
                 await expect(page.locator(f'[data-tab="{tab}"]')).to_have_attribute(
@@ -641,7 +650,7 @@ async def test_login_waits_for_script_before_accepting_credentials():
             await asyncio.wait_for(finished.wait(), timeout=10)
             await expect(page.locator("#token")).to_be_enabled()
             await expect(page.locator("#login-form button")).to_be_enabled()
-            await expect(page.locator("#login-form button")).to_have_text("连接工作台")
+            await expect(page.locator("#login-form button")).to_have_text("连接控制台")
             await expect(page.locator("#login-form")).to_have_attribute("aria-busy", "false")
             await page.locator("#token").fill(env["TRAP_ADMIN_TOKEN"])
             await page.locator("#token").press("Enter")
