@@ -88,6 +88,7 @@ jobs:
         env:
           RUN_CONTAINER_TESTS: '1'
           KEEP_CONTAINER_TESTS: '1'
+          AGENTHARBOR_FIXTURE_DIR: ${{ runner.temp }}/agentharbor-v24
       - name: Browser acceptance
         run: |
           export BROWSER_DEPLOYMENT="$(find artifacts -name result.json -print -quit)"
