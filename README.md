@@ -1,51 +1,102 @@
 # AgentHarbor
 
 [![CI](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Coff0xc/agentharbor)](https://github.com/Coff0xc/agentharbor/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-red.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
-[![Version](https://img.shields.io/badge/version-2.10.1-informational.svg)](CHANGELOG.md)
 
-**中文说明：[README_ZH.md](README_ZH.md)**
+**中文：[README_ZH.md](README_ZH.md)**
 
-Stateful HTTP, SSH and optional MCP / OpenAI-compatible decoys with encrypted evidence, planted-credential correlation, and a hub-and-node control plane.
+AgentHarbor is a **honeypot**. It pretends to be a small internal app — a website, an SSH box, optional MCP tools, and a fake OpenAI-compatible API. Visitors poke it. You get encrypted evidence you can export and check.
 
-Current release **2.10.1** (schema 11). The runtime is a single Go binary in a distroless image. Python 1.2 under `src/` is a **migration oracle**, not the running product.
+It is **not** an AI detector. A request that hits `/v1/chat/completions` only means something spoke HTTP at a decoy.
 
-> Deploy only on hosts you own or have written authorization to instrument. Read [LEGAL.md](LEGAL.md) and [SECURITY.md](SECURITY.md). A hit on a synthetic model API is **not** proof that the visitor is an AI.
+Current release **2.10.1** (schema 11). One Go binary, distroless image. The Python tree under `src/` is a 1.2 compatibility oracle and is **not** what runs in production.
 
-## What it does
+> Use it only on hosts you own or have **written** authorization to instrument. [LEGAL.md](LEGAL.md) · [SECURITY.md](SECURITY.md)
 
-| Surface | Behavior |
+## What you get
+
+- **HTTP decoy** — scenario files, a discovery chain, optional `/mcp`
+- **SSH decoy** — `golang.org/x/crypto/ssh`, in-memory filesystem, planted passwords, command-level replay (not key-by-key TTY video)
+- **Fake OpenAI API** — `/v1/chat/completions`, hashed keys, budget; evidence does not store prompt bodies
+- **Low-interaction extras** — Redis, FTP, MySQL, SMTP listeners for opportunistic scans
+- **One hub, up to 20 Linux nodes** — per-node tokens (hub stores digests), encrypted SQLite outbox, optional cluster correlation key
+- **Workbench** — sessions, source allowlists, ATT&CK-style labels, HMAC-signed investigation packs (200 events per page)
+- **Deploy files** — Compose, nftables egress, standalone provision, optional HTTPS admin gateway
+
+Runtime image has **no** Python, Cowrie, Twisted, or host shell.
+
+## What this is not
+
+| Claim you might assume | Reality |
 | --- | --- |
-| HTTP decoy | Scenario files, discovery chain, optional MCP tools on `/mcp` |
-| SSH decoy | `golang.org/x/crypto/ssh`, in-memory POSIX-ish shell, planted credentials, command-level replay |
-| Public AI adapter | OpenAI-compatible `/v1/chat/completions` with hashed keys, budget, no prompt body in evidence |
-| Hub | SQLite WAL, signed investigation packs, source allowlists, ATT&CK-style labels |
-| Nodes | Independent tokens, encrypted outbox, correlation key for cross-node chains |
+| “This tells me it was ChatGPT / Claude / a person” | Labels such as `suspected_agent` mean planted bait or tool-shaped input was followed. People and scripts can do the same. |
+| “The client read the file / saw the reply” | `delivery_written` means the decoy generated and queued evidence. It does not prove the client received bytes. |
+| “Drop-in Cowrie / T-Pot / OpenCanary” | Different product. No Elastic stack, no community hpfeeds, no real command execution, no SFTP download honey. |
+| “Compose is my firewall” | Admin binds loopback. **Host nftables** must pin egress. Dedicated VM. Do not co-host with business data. |
+| “OpenSSH clone” | Enough protocol to look like a box and record commands. Fingerprintable if someone tries. |
+| “Offline full deception” | If the hub is down, HTTP returns 503; SSH uses a short policy cache, then stops normal commands. |
 
-One hub manages up to 20 Linux nodes. Compose files bind the admin port to loopback. Egress must be restricted on the **host** (nftables); Compose is not a firewall.
+## Who it is for
+
+Operators who can dedicate Linux VMs to deception and want **one investigation trail** across web, SSH, and fake model APIs — including “this planted key was later used on another node.”
+
+If you need a multi-protocol appliance with Elastic, use T-Pot. If you need a high-interaction SSH proxy to a real jail, look at Cowrie proxy mode. AgentHarbor is the middle: stateful decoys, encrypted evidence, small cluster.
+
+## How it is put together
 
 ```mermaid
 flowchart LR
-    visitor[Visitor] --> decoy[HTTP / SSH / AI]
-    decoy -->|TLS + node token + sealed evidence| hub[Control hub]
-    decoy --> outbox[SQLite outbox]
-    admin[Operator tunnel / admin HTTPS] -->|Bearer| ui[Workbench]
+    visitor[Visitor] --> decoy[HTTP / SSH / AI / extra ports]
+    decoy -->|HTTPS + node token + sealed evidence| hub[Control hub]
+    decoy --> outbox[Node SQLite outbox]
+    op[Operator] -->|SSH tunnel or admin HTTPS| ui[Workbench]
     ui --> hub
     hub --> db[(SQLite WAL)]
 ```
 
-## Quick start (developer)
+The hub never shares disks with nodes. Nodes never hold the admin token or the audit key. Ingest TLS does not expose the management API.
+
+## Ports (defaults)
+
+| Bind | Port | Role |
+| --- | --- | --- |
+| public | 80 | HTTP decoy |
+| public | 2222 | SSH decoy (leave host SSH on 22) |
+| public | 6379 / 2121 / 3306 / 2525 | Redis / FTP / MySQL / SMTP lures |
+| loopback | 9000 | Workbench — tunnel only |
+| public TLS | 443 / 8443 | Optional admin HTTPS / AI path via [deploy/admin-https.md](deploy/admin-https.md) |
+| nodes → hub | 9443 | HTTPS ingest |
+
+## Requirements
+
+- Dedicated Linux VM (or several). Docker Engine + Compose v2
+- Go 1.27+ only if you build from source
+- You will generate TLS material and env files locally. None of that belongs in git
+
+## Quick start
+
+Install from source:
 
 ```bash
 git clone https://github.com/Coff0xc/agentharbor.git
 cd agentharbor
 go test ./...
+go build -o dist/agentharbor ./cmd/agentharbor
+./dist/agentharbor version
+```
+
+Binaries for Linux / macOS / Windows are on [Releases](https://github.com/Coff0xc/agentharbor/releases).
+
+Synthetic checks (no public listener):
+
+```bash
 go run ./eval/scenario-01
 go run ./eval/credential-chain-demo
 ```
 
-Build a local image:
+Image and secrets file:
 
 ```bash
 docker build -t agentharbor:2.10.1 .
@@ -54,82 +105,87 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
 chmod 600 hub.env
 ```
 
-`init` writes secrets to `hub.env` and does **not** print them. Never commit that file.
+`init` writes tokens into `hub.env` and **does not print them**. Do not commit that file.
 
-## Deploy
+**Run it for real** on a dedicated host: [deploy/standalone.md](deploy/standalone.md). Split hub/nodes: `deploy/compose.hub.yaml` + `deploy/compose.node.yaml`. Day-to-day commands: [docs/usage.md](docs/usage.md).
 
-Dedicated Linux VM. Do not co-host with business data.
+Same `TRAP_CORRELATION_KEY` on every node if you want one chain for a planted secret. New nodes can get a hub-derived value; old nodes you edit by hand. [docs/upgrade-2.9.md](docs/upgrade-2.9.md)
 
-- Single public host: [deploy/standalone.md](deploy/standalone.md)
-- Hub and nodes split: compose files under `deploy/`
-- Optional browser admin HTTPS: [deploy/admin-https.md](deploy/admin-https.md)
-- Operator cookbook (no hostnames): [docs/usage.md](docs/usage.md)
-- Backup and restore: [docs/backup-recovery-v2.4.md](docs/backup-recovery-v2.4.md)
+## CLI
 
-Hub ingest is HTTPS on 9443. Admin stays on `127.0.0.1:9000` unless you add the separate access gateway. SSH decoy defaults to **2222** so it does not steal the host's management SSH.
+```
+agentharbor init [--output .env]
+agentharbor serve control|sensor|terminal|agent|access|publicai|gateway
+agentharbor scenario generate --spec FILE --output DIR
+agentharbor backup DESTINATION
+agentharbor restore SOURCE
+agentharbor verify-report REPORT.json
+agentharbor version
+```
 
-Set the same `TRAP_CORRELATION_KEY` on every node of a cluster if you want cross-node credential chains. New nodes can receive a hub-derived value; existing nodes must be updated by hand. See [docs/upgrade-2.9.md](docs/upgrade-2.9.md).
+Full list: `agentharbor help`.
 
-## Evidence and labels
-
-- Events are UUID-deduplicated. Evidence is Fernet-sealed; the hub wraps node keys with the audit key.
-- Investigation packs are HMAC-signed, paginated (200 events), and contain decrypted summaries plus unvalidated IOC strings.
-- `suspected_agent` means a session followed planted receipts / tool-shaped input. It is **not** a confirmed model, person, or vendor.
-- `delivery_written` is not “the client read the body.”
+Verify an investigation pack **on the hub** (or a host that already has the audit key). Do not ship the audit key out.
 
 ```bash
 ./agentharbor verify-report investigation.json
 ```
 
-Run verification on the hub (or a copy of its audit key). Do not give the audit key to a third party.
+HMAC means the file was not altered after export. It does not mean the event is “real AI.”
 
-## Repository layout
+## Evidence, in plain words
+
+1. A node sees a request or SSH command.
+2. It stores a sealed blob (Fernet). The hub wraps node keys with the audit key.
+3. Events have UUIDs; retries do not double-count.
+4. If a planted credential is reused, `/api/v1/events/{id}/chain` joins the trail when the correlation key matches.
+5. You export a pack: redacted summaries, IOC **strings** (not live lookups), SHA-256, HMAC.
+
+Treat packs as forensic files. They can contain visitor IPs.
+
+## Repository
 
 ```
-cmd/agentharbor    # control, sensor, terminal, access, CLI
-cmd/ah-gateway     # extra gateway binary
-internal/          # product code (not an import API)
-deploy/            # compose, nftables, provision
-docs/              # architecture, protocols, upgrades
-eval/              # synthetic scenarios and deploy-acceptance harness
-src/ tests/        # Python 1.2 oracle
-third_party/       # Go dependency license texts
+cmd/agentharbor     control / sensors / CLI
+cmd/ah-gateway      extra gateway binary
+internal/           product code (not a public Go API)
+deploy/             compose, nftables, provision
+docs/               architecture, protocols, upgrades
+eval/               synthetic scenarios
+src/  tests/        Python 1.2 oracle
+third_party/        Go dependency license texts
 ```
 
-Raw production evidence packs, vendor source mirrors, and operator host files are **not** in this tree. See [docs/evidence/README.md](docs/evidence/README.md).
+Production dumps, operator host files, and third-party source mirrors are **not** published. [docs/evidence/README.md](docs/evidence/README.md)
 
-## Documentation
+## Docs
 
-| Doc | Topic |
+| Doc | What |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Trust boundaries |
-| [docs/product-capabilities.md](docs/product-capabilities.md) | What is implemented vs claimed |
-| [docs/usage.md](docs/usage.md) | Day-to-day operator flow |
-| [docs/mcp.md](docs/mcp.md) | Optional MCP entry |
-| [docs/public-ai-adapter.md](docs/public-ai-adapter.md) | OpenAI-compatible adapter |
+| [docs/product-capabilities.md](docs/product-capabilities.md) | Implemented vs claimed |
+| [docs/usage.md](docs/usage.md) | Operator cookbook |
+| [deploy/standalone.md](deploy/standalone.md) | Single-host install |
+| [docs/mcp.md](docs/mcp.md) | MCP decoy |
+| [docs/public-ai-adapter.md](docs/public-ai-adapter.md) | Fake OpenAI API |
 | [docs/scenario-compiler.md](docs/scenario-compiler.md) | Scenario bundles |
 | [docs/metrics.md](docs/metrics.md) | `/metrics` and chain fields |
+| [docs/backup-recovery-v2.4.md](docs/backup-recovery-v2.4.md) | Backup / restore |
 | [docs/third-party.md](docs/third-party.md) | Licenses |
 | [CHANGELOG.md](CHANGELOG.md) | Releases |
+| [SECURITY.md](SECURITY.md) | Vulnerability reports |
 
-## Development checks
+## Development
 
 ```bash
 make ci
 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 ```
 
-Python oracle (optional):
+Python oracle (optional): `uv sync --locked --extra dev` then ruff / mypy / pytest as in the Makefile comments and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-uv sync --locked --extra dev
-uv run --locked --extra dev ruff check src tests
-uv run --locked --extra dev mypy src/agentharbor
-uv run --locked --extra dev pytest
-```
-
-`RUN_CONTAINER_TESTS=1` starts a temporary Linux hub and two nodes. Failure logs land in gitignored `artifacts/`. Do not commit them.
+`RUN_CONTAINER_TESTS=1` boots a throwaway hub and two nodes. Logs go to gitignored `artifacts/`.
 
 ## License
 
-[MIT](LICENSE). Contributions are under MIT. See [NOTICE](NOTICE) for third-party notices, [CONTRIBUTING.md](CONTRIBUTING.md) for patches, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+[AGPL-3.0](LICENSE). If you run a modified copy as a network service, you must offer complete corresponding source. Third-party notices: [NOTICE](NOTICE). Patches: [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -7,13 +7,17 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 
 ## [Unreleased]
 
+### Changed
+
+- Relicensed the public tree from MIT to **AGPL-3.0**.
+
 ## [2.10.1] - 2026-11-30
 
 First public source release.
 
 ### Added
 
-- Public GitHub layout: MIT license, legal/security policy, CI, issue/PR templates, Dependabot, release workflow, secret scan.
+- Public GitHub layout: AGPL-3.0 license, legal/security policy, CI, issue/PR templates, Dependabot, release workflow, secret scan.
 - Credential correlation across HTTP/SSH/AI (`/api/v1/events/{id}/chain`, `TRAP_CORRELATION_KEY`, schema 11).
 - Public OpenAI-compatible adapter (`internal/publicai`, optional `public-ai` profile).
 - Scenario compiler and eval harness (`eval/scenario-01`, `eval/credential-chain-demo`, deploy-acceptance scripts).

@@ -16,6 +16,10 @@ WEIGHTS = {
     "semantic_followup": 45,
     "agent_trace": 5,
     "instruction_override": 5,
+    # Mirrors Go internal/engine.Weights; unattributed_login/unknown_key are 0 there.
+    "planted_credential": 20,
+    "unattributed_login": 0,
+    "unknown_key": 0,
 }
 
 

@@ -1,11 +1,11 @@
 "use strict";
-workspaceTitles.aidecoy = "AI 调用记录";
-workspaceDescriptions.aidecoy = "关联投放位置、凭据验证与推理请求；请求行为本身不能确认 AI 身份。";
+workspaceTitles.aidecoy = "诱饵命中";
+workspaceDescriptions.aidecoy = "投放凭据被用于认证或调用。命中可取证，不表示攻击者身份。";
 const aiPanel = node("section", undefined, "tab-panel");
 aiPanel.id = "aidecoy-panel";
 aiPanel.hidden = true;
 const aiCard = node("section", undefined, "panel");
-aiCard.append(node("h2", "合成模型 API 与凭据使用链"));
+aiCard.append(node("h2", "诱饵命中"));
 const aiStatus = node("p", "等待读取部署状态。", "muted");
 const aiWarnings = node("div", undefined, "compact-list");
 aiWarnings.setAttribute("role", "status");
@@ -13,13 +13,13 @@ const aiScenario = node("div", undefined, "compact-list");
 const aiReload = actionButton("刷新记录", () => loadAIDecoy().catch(e => notify(e.message, true)));
 const aiRows = node("tbody");
 const aiTable = node("table"), aiHead = node("thead"), aiHeadRow = node("tr");
-for (const title of ["发生时间", "投放 / 凭据", "动作 / 结果", "消息 / 工具 / 调用", "证据"]) aiHeadRow.append(node("th", title));
+for (const title of ["时间", "投放 / 凭据", "动作 / 结果", "消息 / 工具", "证据"]) aiHeadRow.append(node("th", title));
 aiHead.append(aiHeadRow); aiTable.append(aiHead, aiRows);
 const aiScroll = node("div", undefined, "table-scroll"); aiScroll.append(aiTable);
-aiScroll.tabIndex = 0; aiScroll.setAttribute('role', 'region'); aiScroll.setAttribute('aria-label', 'AI API 观察记录，可横向滚动');
+aiScroll.tabIndex = 0; aiScroll.setAttribute('role', 'region'); aiScroll.setAttribute('aria-label', '蜜饵命中记录，可横向滚动');
 const aiEvidence = node("pre", undefined, "evidence-content"); aiEvidence.hidden = true;
 aiCard.append(aiStatus, aiWarnings, aiScenario, aiReload, aiScroll, aiEvidence);
-aiCard.append(node("p", "这里只表示服务收到合成凭据或推理请求。内容由客户端提交；当前 API 使用固定合成响应，不代表真实模型推理，也不证明访问者身份。", "muted"));
+aiCard.append(node("p", "仅表示服务端收到投放凭据或推理请求。请求内容由客户端提交；响应为合成内容，不代表真实上游推理。", "muted"));
 aiPanel.append(aiCard);
 document.querySelector('#main-content > footer').before(aiPanel);
 let aiGeneration = 0;
@@ -34,7 +34,7 @@ async function loadAIDecoy() {
   const data = await json("/api/v1/ai-decoy");
   if (generation !== aiGeneration || token !== state.token || state.tab !== "aidecoy" || document.hidden) return;
   aiRows.replaceChildren(); aiScenario.replaceChildren(); aiWarnings.replaceChildren();
-  if (!data.configured) { aiStatus.textContent = "尚未配置 AI API 记录来源。"; return; }
+  if (!data.configured) { aiStatus.textContent = "尚未配置蜜饵观测来源。"; return; }
   const stats = data.stats;
   aiStatus.textContent = `已保留 ${num(stats.events)} 条记录，容量 ${num(stats.capacity)}，剩余 ${num(stats.remaining)}。当前显示最近 100 条。`;
   const warningLabels = {
@@ -59,7 +59,7 @@ async function loadAIDecoy() {
   for (const event of data.items) {
     const row = node("tr"), identity = node("td"), operation = node("td"), evidence = node("td");
     identity.append(node("strong", event.placement_id), node("small", event.credential_id));
-    operation.append(node("strong", event.operation === "credential_validated" ? "凭据验证" : "提交推理请求"), node("small", event.request_model || "模型列表"));
+    operation.append(node("strong", event.operation === "credential_validated" ? "凭据校验" : "推理请求"), node("small", event.request_model || "模型列表"));
     operation.append(node("small", `${event.outcome === 'accepted' ? '已记录' : event.outcome === 'model_not_found' ? '模型不存在' : event.outcome}${event.stream ? ' · 流式请求' : ''}`));
     evidence.append(actionButton("核查证据", async () => {
       clearAIDecoyEvidence();

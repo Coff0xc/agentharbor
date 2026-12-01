@@ -27,7 +27,7 @@ var signalBasis = map[string]string{
 	"agent_trace":          "输入包含工具调用字段、ReAct 格式或 MCP 工具调用，可由人或脚本复制。",
 	"instruction_override": "输入试图覆盖指令或读取系统提示词，人或脚本也可发起。",
 	"semantic_followup":    "跟随此前向本会话投放的专属收据，人或脚本也可跟随。",
-	"planted_credential":   "认证使用了本场景投放的独有凭据，证明诱饵进入使用阶段；不证明操作者是 AI。",
+	"planted_credential":   "认证或调用使用了本场景投放的凭据，蜜饵已进入使用阶段。",
 }
 
 var techniques = map[string]map[string]string{
@@ -197,9 +197,9 @@ func (value *Investigation) analysisTx(ctx context.Context, tx *sql.Tx, sessionI
 			techniqueItems = append(techniqueItems, item)
 		}
 	}
-	basis := "现有证据不足以判断由 AI 驱动"
+	basis := "目前只能说明来过、做过这些事，不能说明是谁"
 	if session.Classification == "suspected_agent" {
-		basis = "会话专属收据跟随与多轮交互"
+		basis = "操作比较多，并且跟着页面里的提示继续走了；人也做得到"
 	}
 	assessment, err := assessmentTx(ctx, tx, session, explanations, sources, len(related))
 	if err != nil {

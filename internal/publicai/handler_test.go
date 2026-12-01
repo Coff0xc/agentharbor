@@ -23,7 +23,6 @@ import (
 type capture struct {
 	mu           sync.Mutex
 	observations []model.Observation
-	summaries    []string
 }
 
 func (value *capture) ServeHTTP(writer http.ResponseWriter, request *http.Request) {

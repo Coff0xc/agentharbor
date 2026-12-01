@@ -430,7 +430,12 @@ func serveGateway(ctx context.Context, cfg config.Config, address string) error 
 	}
 	decider.SourceRef = func(ip string) string { return privacy.Digest(cfg.PrivacyKey, "source-v1:"+ip, 32) }
 	extract := func(ctx context.Context, md map[string]string) (gateway.Input, bool) {
+		// x-ah-source is injected by the Lua filter after stripping any
+		// client-supplied copy, so it is trusted over forwarded headers.
 		peer := md["x-ah-source"]
+		if net.ParseIP(peer) == nil {
+			peer = md["source_ip"]
+		}
 		if net.ParseIP(peer) == nil {
 			peer = md["x-envoy-external-address"]
 		}
@@ -443,7 +448,7 @@ func serveGateway(ctx context.Context, cfg config.Config, address string) error 
 				port = parsed
 			}
 		}
-		return gateway.Input{SourceIP: peer, SNI: md["x-ah-sni"], Host: md[":authority"], Method: md[":method"],
+		return gateway.Input{SourceIP: peer, SNI: md["sni"], Host: md[":authority"], Method: md[":method"],
 			Path: md[":path"], UserAgent: md["user-agent"], Port: port}, true
 	}
 	recorder := func(ctx context.Context, in gateway.Input, v gateway.Verdict) {
@@ -454,6 +459,7 @@ func serveGateway(ctx context.Context, cfg config.Config, address string) error 
 		}
 	}
 	server := gatewayext.New(decider, address, extract, recorder)
+	server.Debug = os.Getenv("TRAP_GATEWAY_DEBUG") == "true"
 	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(1<<20), grpc.MaxSendMsgSize(1<<20))
 	gatewayext.Register(grpcServer, server)
 	healthpb.RegisterHealthServer(grpcServer, health.NewServer())

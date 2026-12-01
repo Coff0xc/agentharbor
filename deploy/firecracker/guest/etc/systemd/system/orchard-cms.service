@@ -1,0 +1,15 @@
+[Unit]
+Description=Orchard CMS
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=cms
+Group=cms
+WorkingDirectory=/opt/orchard-ops
+ExecStart=/usr/bin/python3 /opt/orchard-ops/cms.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

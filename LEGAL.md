@@ -6,6 +6,8 @@ The copyright holder is **Coff0xc**.
 
 This notice is a **worldwide** risk disclosure. It is not legal advice. It does not grant extra rights. It does not make any use lawful in any country. If LICENSE and this notice conflict on copyright, LICENSE controls. **No choice-of-law clause limits which criminal, regulatory, or tort law applies to your conduct.**
 
+The Software is licensed under the **GNU Affero General Public License v3.0**. If you modify AgentHarbor and let others interact with it over a network, you must offer them complete corresponding source under AGPL-3.0. That obligation is in addition to this acceptable-use notice.
+
 ---
 
 ## 1. Nature of the Software
