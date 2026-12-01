@@ -52,7 +52,11 @@ jobs:
           uv run --locked --extra dev pytest
       - name: Offline scenario and deployment checks
         run: |
-          python -m unittest discover -s scripts -p 'test_*.py'
+          # Backup tests assert the production invariant that backup files
+          # and directories are root-owned; the CI runner is not root, so
+          # only this command runs under sudo. PATH is preserved so the
+          # setup-python interpreter is used.
+          sudo env "PATH=$PATH" python -m unittest discover -s scripts -p 'test_*.py'
           python scripts/verify-deployment.py --self-test
           python deploy/check-production.py --self-test
           python -m compileall -q scripts deploy .github/scripts
