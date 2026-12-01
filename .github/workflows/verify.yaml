@@ -52,7 +52,13 @@ jobs:
           uv run --locked --extra dev pytest
       - name: Offline scenario and deployment checks
         run: |
-          python -m unittest discover -s scripts -p 'test_*.py'
+          # Backup tests assert the production invariant that backup files
+          # and directories are root-owned; the CI runner is not root, so
+          # only this command runs under sudo. PATH is preserved so the
+          # setup-python interpreter is used. PYTHONDONTWRITEBYTECODE keeps
+          # the sudo run from leaving root-owned __pycache__ behind for the
+          # compileall step that follows.
+          sudo env "PATH=$PATH" PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s scripts -p 'test_*.py'
           python scripts/verify-deployment.py --self-test
           python deploy/check-production.py --self-test
           python -m compileall -q scripts deploy .github/scripts
@@ -82,6 +88,7 @@ jobs:
         env:
           RUN_CONTAINER_TESTS: '1'
           KEEP_CONTAINER_TESTS: '1'
+          AGENTHARBOR_FIXTURE_DIR: ${{ runner.temp }}/agentharbor-v24
       - name: Browser acceptance
         run: |
           export BROWSER_DEPLOYMENT="$(find artifacts -name result.json -print -quit)"
