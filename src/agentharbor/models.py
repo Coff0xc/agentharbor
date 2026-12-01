@@ -11,6 +11,11 @@ Signal = Literal[
     "semantic_followup",
     "agent_trace",
     "instruction_override",
+    # Go emits these too (internal/model.validSignals); the Python center
+    # must accept them or the Go terminal's outbox delivery 422s.
+    "planted_credential",
+    "unattributed_login",
+    "unknown_key",
 ]
 Target = Literal[
     "root",
@@ -34,6 +39,10 @@ Target = Literal[
     "whoami",
     "help",
     "exit",
+    # Go emits these too (internal/model.validTargets); same 422 risk as Signal.
+    "managed_decoy",
+    "ssh_connection",
+    "ai_api",
 ]
 
 
