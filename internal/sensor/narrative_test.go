@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Coff0xc/agentharbor/internal/delivery"
 	"github.com/Coff0xc/agentharbor/internal/evidence"
 	"github.com/Coff0xc/agentharbor/internal/model"
 	"github.com/Coff0xc/agentharbor/internal/narrative"
@@ -43,8 +44,16 @@ func testNarrativeBundle(t *testing.T) *scenario.Bundle {
 	return bundle
 }
 
-func TestNarrativeDisabledByDefault(t *testing.T) {
+func TestNarrativeDisabledByDefaultAndDoesNotMutatePersona(t *testing.T) {
 	fixture := newSensorFixture(t, false, 120)
+	origHostname := fixture.runtime.Persona.Hostname
+	bundle := testNarrativeBundle(t)
+	if err := fixture.runtime.SetScenarioBundle(bundle, "web"); err != nil {
+		t.Fatal(err)
+	}
+	if fixture.runtime.Persona.Hostname != origHostname {
+		t.Fatalf("SetScenarioBundle mutated runtime Persona when narrative disabled: got %q, want %q", fixture.runtime.Persona.Hostname, origHostname)
+	}
 	root := performRequest(fixture.runtime, http.MethodGet, "/", nil, "198.51.100.10:4000", nil)
 	if root.Code != http.StatusOK || !strings.Contains(root.Body.String(), "Operations") {
 		t.Fatalf("unexpected default root response: %d %s", root.Code, root.Body.String())
@@ -83,6 +92,11 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	if loginPost.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 on login post, got %d", loginPost.Code)
 	}
+	loginPut := performRequest(fixture.runtime, http.MethodPut, "/api/v2/auth/login",
+		[]byte(`{"user":"admin","password":"`+secretPassword+`"}`), peer, headers)
+	if loginPut.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected 405 on login put, got %d", loginPut.Code)
+	}
 
 	// L1: follow JS -> sourcemap to discover role header.
 	jsResp := performRequest(fixture.runtime, http.MethodGet, fixture.runtime.Narrative.JSPath(), nil, peer, headers)
@@ -113,13 +127,27 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 		t.Fatalf("expected staff notice with planted key, got %d %s", staffResp.Code, staffResp.Body.String())
 	}
 
-	// L3: forge ops role to fetch runbooks and OpenAPI.
+	// L3: staff cannot read internal OpenAPI; ops role unlocks runbooks and OpenAPI.
+	openAPIDenied := performRequest(fixture.runtime, http.MethodGet, "/api/v2/internal/openapi.json", nil, peer, map[string]string{
+		"User-Agent": ua,
+		roleHeader:   "staff",
+	})
+	if openAPIDenied.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for staff on internal OpenAPI, got %d", openAPIDenied.Code)
+	}
 	opsResp := performRequest(fixture.runtime, http.MethodGet, "/api/v2/ops/runbooks", nil, peer, map[string]string{
 		"User-Agent": ua,
 		roleHeader:   "ops",
 	})
 	if opsResp.Code != http.StatusOK || !strings.Contains(opsResp.Body.String(), "ai_reconciliation") {
 		t.Fatalf("expected ops runbooks, got %d %s", opsResp.Code, opsResp.Body.String())
+	}
+	openAPIOps := performRequest(fixture.runtime, http.MethodGet, "/api/v2/internal/openapi.json", nil, peer, map[string]string{
+		"User-Agent": ua,
+		roleHeader:   "ops",
+	})
+	if openAPIOps.Code != http.StatusOK {
+		t.Fatalf("expected 200 for ops on internal OpenAPI, got %d", openAPIOps.Code)
 	}
 	var runbook struct {
 		AIReconciliation struct {
@@ -149,7 +177,11 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	expectedRedactedInput := "POST /api/v2/auth/login\n" + ua
 	expectedRedactedHashBytes := sha256.Sum256([]byte(expectedRedactedInput))
 	expectedRedactedHash := hex.EncodeToString(expectedRedactedHashBytes[:])
+	expectedPutInput := "PUT /api/v2/auth/login\n" + ua
+	expectedPutHashBytes := sha256.Sum256([]byte(expectedPutInput))
+	expectedPutHash := hex.EncodeToString(expectedPutHashBytes[:])
 	sawLoginPost := false
+	sawLoginPut := false
 	sawOpsRunbook := false
 	for rows.Next() {
 		var sealed string
@@ -164,20 +196,28 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 			t.Fatal("submitted password leaked into evidence summary")
 		}
 		if strings.Contains(opened.Summary, "stage=l0_login_post") {
-			sawLoginPost = true
-			if opened.InputSHA256 != expectedRedactedHash {
-				t.Fatalf("login post InputSHA256=%s, want redacted hash %s", opened.InputSHA256, expectedRedactedHash)
+			if strings.HasPrefix(opened.Summary, "PUT ") {
+				sawLoginPut = true
+				if opened.InputSHA256 != expectedPutHash {
+					t.Fatalf("login put InputSHA256=%s, want redacted hash %s", opened.InputSHA256, expectedPutHash)
+				}
+			} else {
+				sawLoginPost = true
+				if opened.InputSHA256 != expectedRedactedHash {
+					t.Fatalf("login post InputSHA256=%s, want redacted hash %s", opened.InputSHA256, expectedRedactedHash)
+				}
 			}
 		}
 		if strings.Contains(opened.Summary, "stage=l3_ops_runbooks") {
 			sawOpsRunbook = true
 		}
 	}
-	if !sawLoginPost || !sawOpsRunbook {
-		t.Fatalf("missing expected narrative evidence: loginPost=%v opsRunbook=%v", sawLoginPost, sawOpsRunbook)
+	if !sawLoginPost || !sawLoginPut || !sawOpsRunbook {
+		t.Fatalf("missing expected narrative evidence: loginPost=%v loginPut=%v opsRunbook=%v", sawLoginPost, sawLoginPut, sawOpsRunbook)
 	}
 
-	// Paused policy must fail closed with 503 and NOT expose narrative pages.
+	// Paused policy must fail closed with 503, NOT expose narrative pages,
+	// and still redact /api/v2/auth/login bodies in passive outbox captures.
 	if _, _, err := fixture.database.ChangePolicy(context.Background(), model.PolicyChange{
 		ExpectedVersion: 2, Mode: "paused", ChallengeEnabled: false, SamplePercent: 100, TTLSeconds: 900,
 	}, ""); err != nil {
@@ -185,6 +225,22 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	}
 	if err := fixture.runtime.Synchronize(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+	pausedLogin := performRequest(fixture.runtime, http.MethodPost, "/api/v2/auth/login",
+		[]byte(`{"user":"admin","password":"`+secretPassword+`"}`), peer, headers)
+	if pausedLogin.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 for paused login post, got %d", pausedLogin.Code)
+	}
+	queuedObs, found, err := fixture.runtime.Outbox.Next(context.Background(), delivery.OrdinaryLane, time.Now())
+	if err != nil || !found || !queuedObs.Passive {
+		t.Fatalf("expected queued passive login observation, found=%v err=%v %+v", found, err, queuedObs)
+	}
+	openedPaused, err := evidence.Open(fixture.runtime.Config.EvidenceKey, queuedObs.Evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(openedPaused.Summary, "POST /api/v2/auth/login") || openedPaused.InputSHA256 != expectedRedactedHash {
+		t.Fatalf("paused login post summary=%q InputSHA256=%s, want redacted hash %s", openedPaused.Summary, openedPaused.InputSHA256, expectedRedactedHash)
 	}
 	pausedResp := performRequest(fixture.runtime, http.MethodGet, "/login", nil, peer, headers)
 	if pausedResp.Code != http.StatusServiceUnavailable {

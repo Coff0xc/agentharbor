@@ -162,21 +162,23 @@ func New(ctx context.Context, cfg config.Config, outboxName string) (*Runtime, e
 }
 
 // SetScenarioBundle binds scenario credentials and optionally rebuilds the
-// narrative surface using the bundle's synthetic artifacts.
+// narrative surface using the bundle's synthetic artifacts without mutating
+// the node Persona used by other protocols.
 func (value *Runtime) SetScenarioBundle(bundle *scenario.Bundle, roleID string) error {
 	if bundle == nil {
 		return nil
 	}
 	value.Credentials = append([]scenario.Credential(nil), bundle.Credentials...)
-	if bundle.Spec.ID != "" {
-		value.Persona = value.Persona.WithProject(bundle.Spec.ID)
-	}
 	if value.Config.NarrativeProfile == "" {
 		return nil
 	}
+	narrativePersona := value.Persona
+	if bundle.Spec.ID != "" {
+		narrativePersona = narrativePersona.WithProject(bundle.Spec.ID)
+	}
 	pack, err := narrative.New(narrative.Config{
 		Profile:    value.Config.NarrativeProfile,
-		Persona:    value.Persona,
+		Persona:    narrativePersona,
 		MCPEnabled: value.Config.MCPEnabled,
 		Bundle:     bundle,
 		RoleID:     roleID,

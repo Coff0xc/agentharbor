@@ -194,7 +194,8 @@ func TestNarrativeToPublicAICrossProtocolCorrelationChain(t *testing.T) {
 		t.Fatal("missing API key in runbook")
 	}
 
-	// Step 3: Attacker hops from a DIFFERENT egress IP to ai-01 publicai using the stolen key.
+	// Step 3: Attacker hops directly from a DIFFERENT egress IP to ai-01 publicai using the stolen key,
+	// without re-visiting web-01 with that key.
 	reqModels := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
 	reqModels.RemoteAddr = "198.51.100.77:60001"
 	reqModels.Header.Set("Authorization", "Bearer "+runbook.AIReconciliation.APIKey)
@@ -214,17 +215,6 @@ func TestNarrativeToPublicAICrossProtocolCorrelationChain(t *testing.T) {
 		t.Fatalf("publicai chat failed: %d %s", recChat.Code, recChat.Body.String())
 	}
 
-	// Step 4: Replay the same planted key back on web-01 (proving web-01 and ai-01 join one chain).
-	reqWebAuth := httptest.NewRequest(http.MethodGet, "/api/v2/announcements?audience=staff", nil)
-	reqWebAuth.RemoteAddr = "203.0.113.40:50003"
-	reqWebAuth.Header.Set(webRT.Narrative.RoleHeader(), "staff")
-	reqWebAuth.Header.Set("Authorization", "Bearer "+runbook.AIReconciliation.APIKey)
-	recWebAuth := httptest.NewRecorder()
-	webHandler.ServeHTTP(recWebAuth, reqWebAuth)
-	if recWebAuth.Code != http.StatusOK {
-		t.Fatalf("web-01 authenticated request failed: %d", recWebAuth.Code)
-	}
-
 	var anyAIEventID string
 	if err := database.DB.QueryRow(`SELECT e.id FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.target='ai_api' LIMIT 1`).Scan(&anyAIEventID); err != nil {
 		t.Fatal(err)
@@ -233,13 +223,16 @@ func TestNarrativeToPublicAICrossProtocolCorrelationChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if chain.Correlation == "" || len(chain.Events) < 3 {
-		t.Fatalf("expected correlated multi-node chain, got %+v", chain)
+	if chain.Correlation == "" || len(chain.Events) < 4 {
+		t.Fatalf("expected correlated multi-node chain on direct second hop, got %+v", chain)
 	}
 	sawWeb, sawAI := false, false
 	for _, ev := range chain.Events {
 		if ev.SensorID == "web-01-http" {
 			sawWeb = true
+			if strings.Contains(ev.Signals, string(model.SignalPlantedCredential)) {
+				t.Fatalf("web disclosure event must not emit planted_credential signal: %+v", ev)
+			}
 		}
 		if ev.SensorID == "ai-01-http" {
 			sawAI = true

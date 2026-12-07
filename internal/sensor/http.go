@@ -79,6 +79,7 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		api.Error(writer, http.StatusRequestEntityTooLarge, "request_too_large")
 		return
 	}
+	redactLoginBody := clean == "/api/v2/auth/login"
 	passive := value.Paused()
 	if !passive && value.Config.MCPEnabled && clean == "/mcp" {
 		value.ServeMCP(writer, request, raw, peer)
@@ -91,7 +92,11 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		}
 	}
 	userAgent := boundedHeader(request.UserAgent(), 256)
-	target, signals, canary := privacy.HTTPIntent(clean, request.URL.RawQuery, string(raw), userAgent, value.Persona)
+	bodyForIntent := string(raw)
+	if redactLoginBody {
+		bodyForIntent = ""
+	}
+	target, signals, canary := privacy.HTTPIntent(clean, request.URL.RawQuery, bodyForIntent, userAgent, value.Persona)
 	authKind := "absent"
 	var planted scenario.Match
 	if presented := presentedAuthorization(boundedHeader(request.Header.Get("Authorization"), 256)); len(presented) > 0 {
@@ -140,7 +145,10 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 	if planted.ID != "" {
 		summary += " credential=" + planted.ID
 	}
-	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent + "\n" + string(raw)
+	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent
+	if !redactLoginBody {
+		captureInput += "\n" + string(raw)
+	}
 	sealed, captureErr := evidence.Capture(value.Config.EvidenceKey, peer, "http", summary, captureInput,
 		observation.EventID, observation.SensorID, nil)
 	if captureErr != nil {
@@ -229,6 +237,12 @@ func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.R
 	}
 
 	correlationKey := value.CorrelationRef(planted.ID)
+	if correlationKey == "" && match.DisclosedCredentialID != "" {
+		// Option A: bind the web disclosure session to the disclosed credential's
+		// correlation_key without marking it as presented (SignalPlantedCredential),
+		// so a direct second-hop into publicai/terminal joins the same chain.
+		correlationKey = value.CorrelationRef(match.DisclosedCredentialID)
+	}
 	observation := value.Observation(peer, sessionKey, "http", match.Target, signals, method, "")
 	observation.Respond = false
 	observation.CorrelationKey = correlationKey
@@ -248,6 +262,9 @@ func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.R
 	if match.DisclosedPlacement != "" {
 		summary += " disclosed_placement=" + match.DisclosedPlacement
 	}
+	if match.DisclosedCredentialID != "" {
+		summary += " disclosed_credential=" + match.DisclosedCredentialID
+	}
 	if authKind != "absent" {
 		summary += " auth_kind=" + authKind
 	}
@@ -256,7 +273,7 @@ func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.R
 	}
 
 	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent
-	if !match.RedactBody && len(raw) > 0 {
+	if !match.RedactBody && clean != "/api/v2/auth/login" && len(raw) > 0 {
 		captureInput += "\n" + string(raw)
 	}
 	sealed, captureErr := evidence.Capture(value.Config.EvidenceKey, peer, "http", summary, captureInput,

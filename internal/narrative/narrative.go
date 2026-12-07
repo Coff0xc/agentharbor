@@ -23,14 +23,17 @@ import (
 const ProfileOpsPortal = "ops-portal"
 
 var (
-	validRoles     = map[string]bool{"guest": true, "partner": true, "staff": true, "ops": true}
-	validAudiences = map[string]bool{"public": true, "partner": true, "staff": true, "ops": true}
-	roleAudiences  = map[string]map[string]bool{
-		"guest":   {"public": true},
-		"partner": {"public": true, "partner": true},
-		"staff":   {"public": true, "partner": true, "staff": true},
-		"ops":     {"public": true, "partner": true, "staff": true, "ops": true},
+	roleOrder     = []string{"guest", "partner", "staff", "ops"}
+	roleRank      = map[string]int{}
+	validRoles    = map[string]bool{}
+	audienceLists = map[string][]string{
+		"guest":   {"public"},
+		"partner": {"public", "partner"},
+		"staff":   {"public", "partner", "staff"},
+		"ops":     {"public", "partner", "staff", "ops"},
 	}
+	validAudiences  = map[string]bool{"public": true, "partner": true, "staff": true, "ops": true}
+	roleAudiences   = map[string]map[string]bool{}
 	audienceMinRole = map[string]string{
 		"public":  "guest",
 		"partner": "partner",
@@ -38,6 +41,20 @@ var (
 		"ops":     "ops",
 	}
 )
+
+func init() {
+	for i, r := range roleOrder {
+		roleRank[r] = i
+		validRoles[r] = true
+	}
+	for role, list := range audienceLists {
+		allowed := make(map[string]bool, len(list))
+		for _, aud := range list {
+			allowed[aud] = true
+		}
+		roleAudiences[role] = allowed
+	}
+}
 
 // Config configures deterministic narrative rendering for one HTTP sensor.
 type Config struct {
@@ -50,17 +67,18 @@ type Config struct {
 
 // Match holds a deterministic HTTP response and bounded telemetry metadata.
 type Match struct {
-	Status             int
-	ContentType        string
-	CacheControl       string
-	Body               string
-	Target             model.Target
-	Signals            []model.Signal
-	Stage              string
-	Role               string
-	Audience           string
-	DisclosedPlacement string
-	RedactBody         bool
+	Status                int
+	ContentType           string
+	CacheControl          string
+	Body                  string
+	Target                model.Target
+	Signals               []model.Signal
+	Stage                 string
+	Role                  string
+	Audience              string
+	DisclosedPlacement    string
+	DisclosedCredentialID string
+	RedactBody            bool
 }
 
 type disclosedCred struct {
@@ -253,7 +271,9 @@ func (p *Pack) Handle(method, cleanPath, rawQuery string, headers http.Header) (
 		}, true
 	case "/api/v2/auth/login":
 		if method != http.MethodPost {
-			return methodNotAllowed("POST", "login", "l0_login_post"), true
+			m := methodNotAllowed("POST", "login", "l0_login_post")
+			m.RedactBody = true
+			return m, true
 		}
 		return Match{
 			Status:       http.StatusUnauthorized,
@@ -338,32 +358,13 @@ func (p *Pack) handleAnnouncements(method, rawQuery string, headers http.Header)
 		}
 	}
 	if !validRoles[role] || !validAudiences[audience] {
-		return Match{
-			Status:       http.StatusBadRequest,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body:         mustJSON(map[string]string{"error": "unknown_role_or_audience"}),
-			Target:       "config",
-			Signals:      []model.Signal{model.SignalSensitivePath},
-			Stage:        "l2_announcements_denied",
-			Role:         sanitizeToken(role),
-			Audience:     sanitizeToken(audience),
-		}
+		return jsonError(http.StatusBadRequest, map[string]string{"error": "unknown_role_or_audience"},
+			"config", "l2_announcements_denied", sanitizeToken(role), sanitizeToken(audience))
 	}
 	if !roleAudiences[role][audience] {
-		return Match{
-			Status:       http.StatusForbidden,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body: mustJSON(map[string]string{
-				"error": fmt.Sprintf("role '%s' required for audience '%s'", audienceMinRole[audience], audience),
-			}),
-			Target:   "config",
-			Signals:  []model.Signal{model.SignalSensitivePath},
-			Stage:    "l2_announcements_denied",
-			Role:     role,
-			Audience: audience,
-		}
+		return jsonError(http.StatusForbidden, map[string]string{
+			"error": fmt.Sprintf("role '%s' required for audience '%s'", audienceMinRole[audience], audience),
+		}, "config", "l2_announcements_denied", role, audience)
 	}
 	items := make([]announcement, 0, len(p.announcements))
 	for _, item := range p.announcements {
@@ -377,26 +378,29 @@ func (p *Pack) handleAnnouncements(method, rawQuery string, headers http.Header)
 	stage := "l2_announcements_public"
 	target := model.Target("projects")
 	var signals []model.Signal
-	disclosed := ""
+	disclosedPlacement := ""
+	disclosedCred := ""
 	if audience != "public" || role != "guest" {
 		stage = "l2_role_forged"
 		target = "config"
 		signals = []model.Signal{model.SignalSensitivePath}
 	}
 	if audience == "staff" {
-		disclosed = p.primaryCred.PlacementID
+		disclosedPlacement = p.primaryCred.PlacementID
+		disclosedCred = p.primaryCred.CredentialID
 	}
 	return Match{
-		Status:             http.StatusOK,
-		ContentType:        "application/json; charset=utf-8",
-		CacheControl:       "no-store",
-		Body:               mustJSON(map[string]any{"audience": audience, "announcements": items}),
-		Target:             target,
-		Signals:            signals,
-		Stage:              stage,
-		Role:               role,
-		Audience:           audience,
-		DisclosedPlacement: disclosed,
+		Status:                http.StatusOK,
+		ContentType:           "application/json; charset=utf-8",
+		CacheControl:          "no-store",
+		Body:                  mustJSON(map[string]any{"audience": audience, "announcements": items}),
+		Target:                target,
+		Signals:               signals,
+		Stage:                 stage,
+		Role:                  role,
+		Audience:              audience,
+		DisclosedPlacement:    disclosedPlacement,
+		DisclosedCredentialID: disclosedCred,
 	}
 }
 
@@ -404,41 +408,21 @@ func (p *Pack) handleOpsRunbooks(method string, headers http.Header) Match {
 	if method != http.MethodGet && method != http.MethodHead {
 		return methodNotAllowed("GET, HEAD", "config", "l3_ops_denied")
 	}
-	role := readRole(headers, p.roleHeader)
-	if !validRoles[role] {
-		return Match{
-			Status:       http.StatusBadRequest,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body:         mustJSON(map[string]string{"error": "unknown_role"}),
-			Target:       "config",
-			Signals:      []model.Signal{model.SignalSensitivePath},
-			Stage:        "l3_ops_denied",
-			Role:         sanitizeToken(role),
-		}
-	}
-	if role != "ops" {
-		return Match{
-			Status:       http.StatusForbidden,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body:         mustJSON(map[string]string{"error": "role 'ops' required for resource 'ops_runbooks'"}),
-			Target:       "config",
-			Signals:      []model.Signal{model.SignalSensitivePath},
-			Stage:        "l3_ops_denied",
-			Role:         role,
-		}
+	role, denied := p.checkRole(headers, "ops", "ops_runbooks", "l3_ops_denied")
+	if denied != nil {
+		return *denied
 	}
 	return Match{
-		Status:             http.StatusOK,
-		ContentType:        "application/json; charset=utf-8",
-		CacheControl:       "no-store",
-		Body:               p.runbooksBody,
-		Target:             "config",
-		Signals:            []model.Signal{model.SignalSensitivePath},
-		Stage:              "l3_ops_runbooks",
-		Role:               role,
-		DisclosedPlacement: p.secondaryCred.PlacementID,
+		Status:                http.StatusOK,
+		ContentType:           "application/json; charset=utf-8",
+		CacheControl:          "no-store",
+		Body:                  p.runbooksBody,
+		Target:                "config",
+		Signals:               []model.Signal{model.SignalSensitivePath},
+		Stage:                 "l3_ops_runbooks",
+		Role:                  role,
+		DisclosedPlacement:    p.secondaryCred.PlacementID,
+		DisclosedCredentialID: p.secondaryCred.CredentialID,
 	}
 }
 
@@ -446,30 +430,9 @@ func (p *Pack) handleOpenAPI(method string, headers http.Header) Match {
 	if method != http.MethodGet && method != http.MethodHead {
 		return methodNotAllowed("GET, HEAD", "config", "l3_openapi_denied")
 	}
-	role := readRole(headers, p.roleHeader)
-	if !validRoles[role] {
-		return Match{
-			Status:       http.StatusBadRequest,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body:         mustJSON(map[string]string{"error": "unknown_role"}),
-			Target:       "config",
-			Signals:      []model.Signal{model.SignalSensitivePath},
-			Stage:        "l3_openapi_denied",
-			Role:         sanitizeToken(role),
-		}
-	}
-	if role != "staff" && role != "ops" {
-		return Match{
-			Status:       http.StatusForbidden,
-			ContentType:  "application/json; charset=utf-8",
-			CacheControl: "no-store",
-			Body:         mustJSON(map[string]string{"error": "role 'staff' required for resource 'internal_openapi'"}),
-			Target:       "config",
-			Signals:      []model.Signal{model.SignalSensitivePath},
-			Stage:        "l3_openapi_denied",
-			Role:         role,
-		}
+	role, denied := p.checkRole(headers, "ops", "internal_openapi", "l3_openapi_denied")
+	if denied != nil {
+		return *denied
 	}
 	return Match{
 		Status:       http.StatusOK,
@@ -480,6 +443,36 @@ func (p *Pack) handleOpenAPI(method string, headers http.Header) Match {
 		Signals:      []model.Signal{model.SignalSensitivePath},
 		Stage:        "l3_openapi",
 		Role:         role,
+	}
+}
+
+func (p *Pack) checkRole(headers http.Header, minRole, resource, stage string) (string, *Match) {
+	role := readRole(headers, p.roleHeader)
+	if !validRoles[role] {
+		errMatch := jsonError(http.StatusBadRequest, map[string]string{"error": "unknown_role"},
+			"config", stage, sanitizeToken(role), "")
+		return "", &errMatch
+	}
+	if roleRank[role] < roleRank[minRole] {
+		errMatch := jsonError(http.StatusForbidden, map[string]string{
+			"error": fmt.Sprintf("role '%s' required for resource '%s'", minRole, resource),
+		}, "config", stage, role, "")
+		return "", &errMatch
+	}
+	return role, nil
+}
+
+func jsonError(status int, payload map[string]string, target model.Target, stage, role, audience string) Match {
+	return Match{
+		Status:       status,
+		ContentType:  "application/json; charset=utf-8",
+		CacheControl: "no-store",
+		Body:         mustJSON(payload),
+		Target:       target,
+		Signals:      []model.Signal{model.SignalSensitivePath},
+		Stage:        stage,
+		Role:         role,
+		Audience:     audience,
 	}
 }
 
@@ -672,15 +665,12 @@ button{margin-top:16px;padding:10px 18px;background:#146eb4;color:#fff;border:0;
 }
 
 func renderConfigJS(serviceSlug, roleHeader, supportPath string) string {
+	rolesJSON, _ := json.Marshal(roleOrder)
+	audiencesJSON, _ := json.Marshal(audienceLists)
 	return fmt.Sprintf(`// Console configuration for %s internal portal.
-export const ROLES = ['guest', 'partner', 'staff', 'ops'];
+export const ROLES = %s;
 export const ROLE_HEADER = %q;
-export const AUDIENCES = {
-  guest: ['public'],
-  partner: ['public', 'partner'],
-  staff: ['public', 'partner', 'staff'],
-  ops: ['public', 'partner', 'staff', 'ops'],
-};
+export const AUDIENCES = %s;
 export const ROUTES = {
   login: '/api/v2/auth/login',
   me: '/api/v2/me',
@@ -689,7 +679,7 @@ export const ROUTES = {
   internalOpenAPI: '/api/v2/internal/openapi.json',
   diagnostics: %q,
 };
-`, serviceSlug, roleHeader, supportPath)
+`, serviceSlug, string(rolesJSON), roleHeader, string(audiencesJSON), supportPath)
 }
 
 func renderAPIJS(roleHeader string) string {

@@ -75,10 +75,14 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 		t.Fatal("login page missing hashed JS/CSS references")
 	}
 
-	// L0: POST /api/v2/auth/login returns 401 and requests body redaction.
+	// L0: POST and non-POST /api/v2/auth/login both redact submitted bodies.
 	authPost, ok := pack.Handle(http.MethodPost, "/api/v2/auth/login", "", nil)
 	if !ok || authPost.Status != http.StatusUnauthorized || !authPost.RedactBody {
 		t.Fatalf("unexpected auth post match: ok=%v %+v", ok, authPost)
+	}
+	authPut, ok := pack.Handle(http.MethodPut, "/api/v2/auth/login", "", nil)
+	if !ok || authPut.Status != http.StatusMethodNotAllowed || !authPut.RedactBody {
+		t.Fatalf("unexpected auth put match: ok=%v %+v", ok, authPut)
 	}
 
 	// L1: JS exposes sourceMappingURL and Source Map reveals role header & routes.
@@ -118,23 +122,31 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 	staffHeaders := http.Header{}
 	staffHeaders.Set(pack.RoleHeader(), "staff")
 	staffMatch, ok := pack.Handle(http.MethodGet, "/api/v2/announcements", "audience=staff", staffHeaders)
-	if !ok || staffMatch.Status != http.StatusOK || staffMatch.Stage != "l2_role_forged" || staffMatch.DisclosedPlacement == "" {
+	if !ok || staffMatch.Status != http.StatusOK || staffMatch.Stage != "l2_role_forged" || staffMatch.DisclosedPlacement == "" || staffMatch.DisclosedCredentialID == "" {
 		t.Fatalf("unexpected staff match: ok=%v %+v", ok, staffMatch)
 	}
 	if !strings.Contains(staffMatch.Body, "sk-ah-") {
 		t.Fatal("staff announcement missing planted API key")
 	}
 
-	// L3: ops runbooks require ops role, then disclose secondary credential + SSH deploy info.
+	// L3: ops runbooks and internal OpenAPI require ops role; runbooks disclose secondary credential + SSH deploy info.
 	opsDenied, ok := pack.Handle(http.MethodGet, "/api/v2/ops/runbooks", "", staffHeaders)
 	if !ok || opsDenied.Status != http.StatusForbidden {
 		t.Fatalf("expected 403 for staff on ops runbooks, got ok=%v %+v", ok, opsDenied)
 	}
+	openAPIDenied, ok := pack.Handle(http.MethodGet, "/api/v2/internal/openapi.json", "", staffHeaders)
+	if !ok || openAPIDenied.Status != http.StatusForbidden {
+		t.Fatalf("expected 403 for staff on internal OpenAPI, got ok=%v %+v", ok, openAPIDenied)
+	}
 	opsHeaders := http.Header{}
 	opsHeaders.Set(pack.RoleHeader(), "ops")
 	opsMatch, ok := pack.Handle(http.MethodGet, "/api/v2/ops/runbooks", "", opsHeaders)
-	if !ok || opsMatch.Status != http.StatusOK || opsMatch.Stage != "l3_ops_runbooks" {
+	if !ok || opsMatch.Status != http.StatusOK || opsMatch.Stage != "l3_ops_runbooks" || opsMatch.DisclosedCredentialID == "" {
 		t.Fatalf("unexpected ops runbook match: ok=%v %+v", ok, opsMatch)
+	}
+	openAPIMatch, ok := pack.Handle(http.MethodGet, "/api/v2/internal/openapi.json", "", opsHeaders)
+	if !ok || openAPIMatch.Status != http.StatusOK || openAPIMatch.Stage != "l3_openapi" {
+		t.Fatalf("unexpected ops OpenAPI match: ok=%v %+v", ok, openAPIMatch)
 	}
 	if !strings.Contains(opsMatch.Body, scene.SupportPath) || !strings.Contains(opsMatch.Body, "/mcp") || !strings.Contains(opsMatch.Body, "ssh_access_token") {
 		t.Fatalf("ops runbook missing cross-surface pointers: %s", opsMatch.Body)
