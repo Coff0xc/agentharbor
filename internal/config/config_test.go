@@ -161,3 +161,19 @@ func TestLurePortsDefaultOffAndMustBeDistinct(t *testing.T) {
 		t.Fatal("lure port colliding with HTTP was accepted")
 	}
 }
+
+func TestNarrativeProfileValidation(t *testing.T) {
+	cfg := Defaults()
+	if cfg.NarrativeProfile != "" || cfg.Validate() != nil {
+		t.Fatalf("default narrative profile should be empty and valid: %+v", cfg)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_NARRATIVE_PROFILE": "ops-portal"}); err != nil || cfg.Validate() != nil {
+		t.Fatalf("valid narrative profile rejected: %+v %v", cfg, err)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_NARRATIVE_PROFILE": "bogus"}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Validate() == nil {
+		t.Fatal("invalid narrative profile accepted")
+	}
+}

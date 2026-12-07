@@ -323,12 +323,15 @@ func serveSensor(ctx context.Context, cfg config.Config, address string) error {
 		slog.Warn("correlation_key_fallback", "component", "sensor",
 			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")
 	}
-	creds, err := loadScenarioCredentials(os.Getenv("TRAP_SCENARIO_BUNDLE"))
+	bundle, err := loadScenarioBundle(os.Getenv("TRAP_SCENARIO_BUNDLE"))
 	if err != nil {
 		_ = runtime.Close()
 		return err
 	}
-	runtime.Credentials = creds
+	if err := runtime.SetScenarioBundle(bundle, os.Getenv("TRAP_SCENARIO_ROLE")); err != nil {
+		_ = runtime.Close()
+		return err
+	}
 	lures, err := lureproto.Listen(runtime)
 	if err != nil {
 		_ = runtime.Close()
@@ -380,12 +383,15 @@ func servePublicAI(ctx context.Context, cfg config.Config, address string) error
 	if err != nil {
 		return err
 	}
-	creds, err := loadScenarioCredentials(os.Getenv("TRAP_SCENARIO_BUNDLE"))
+	bundle, err := loadScenarioBundle(os.Getenv("TRAP_SCENARIO_BUNDLE"))
 	if err != nil {
 		_ = runtime.Close()
 		return err
 	}
-	runtime.Credentials = creds
+	if err := runtime.SetScenarioBundle(bundle, os.Getenv("TRAP_SCENARIO_ROLE")); err != nil {
+		_ = runtime.Close()
+		return err
+	}
 	if cfg.CorrelationKey == "" {
 		slog.Warn("correlation_key_fallback", "component", "publicai",
 			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")

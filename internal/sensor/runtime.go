@@ -24,6 +24,7 @@ import (
 	"github.com/Coff0xc/agentharbor/internal/evidence"
 	"github.com/Coff0xc/agentharbor/internal/fernet"
 	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/agentharbor/internal/narrative"
 	"github.com/Coff0xc/agentharbor/internal/persona"
 	"github.com/Coff0xc/agentharbor/internal/privacy"
 	"github.com/Coff0xc/agentharbor/internal/scenario"
@@ -79,6 +80,7 @@ type Runtime struct {
 	ScenarioRoutes             map[string]ScenarioRoute
 	Outbox                     *delivery.Outbox
 	Persona                    persona.Persona
+	Narrative                  *narrative.Pack
 	Credentials                []scenario.Credential
 	Client                     *http.Client
 	Limiter                    *delivery.RateLimiter
@@ -138,14 +140,52 @@ func New(ctx context.Context, cfg config.Config, outboxName string) (*Runtime, e
 	if err != nil {
 		return nil, err
 	}
+	scene := persona.FromSettings(cfg.PrivacyKey, cfg.AuditKey, cfg.PersonaSeed, cfg.SSHPort, cfg.HTTPPort)
+	pack, err := narrative.New(narrative.Config{
+		Profile:    cfg.NarrativeProfile,
+		Persona:    scene,
+		MCPEnabled: cfg.MCPEnabled,
+	})
+	if err != nil {
+		_ = outbox.Close()
+		return nil, err
+	}
 	value := &Runtime{
 		Config: cfg, Outbox: outbox,
-		Persona: persona.FromSettings(cfg.PrivacyKey, cfg.AuditKey, cfg.PersonaSeed, cfg.SSHPort, cfg.HTTPPort),
-		Client:  client, Limiter: delivery.NewRateLimiter(cfg.RequestsPerMinute),
+		Persona:   scene,
+		Narrative: pack,
+		Client:    client, Limiter: delivery.NewRateLimiter(cfg.RequestsPerMinute),
 		policy: model.Policy{Version: 1, Mode: "paused"}, directives: map[string]Directive{},
 		now: time.Now, operation: make(chan struct{}, 1), waiting: map[uuid.UUID]chan model.Reply{},
 	}
 	return value, nil
+}
+
+// SetScenarioBundle binds scenario credentials and optionally rebuilds the
+// narrative surface using the bundle's synthetic artifacts.
+func (value *Runtime) SetScenarioBundle(bundle *scenario.Bundle, roleID string) error {
+	if bundle == nil {
+		return nil
+	}
+	value.Credentials = append([]scenario.Credential(nil), bundle.Credentials...)
+	if bundle.Spec.ID != "" {
+		value.Persona = value.Persona.WithProject(bundle.Spec.ID)
+	}
+	if value.Config.NarrativeProfile == "" {
+		return nil
+	}
+	pack, err := narrative.New(narrative.Config{
+		Profile:    value.Config.NarrativeProfile,
+		Persona:    value.Persona,
+		MCPEnabled: value.Config.MCPEnabled,
+		Bundle:     bundle,
+		RoleID:     roleID,
+	})
+	if err != nil {
+		return err
+	}
+	value.Narrative = pack
+	return nil
 }
 
 func NewHTTP(ctx context.Context, cfg config.Config) (*Runtime, error) {

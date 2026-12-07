@@ -79,12 +79,16 @@ func runScenario(args []string, stdout, stderr io.Writer) error {
 	return err
 }
 
-func loadScenarioCredentials(file string) ([]scenario.Credential, error) {
+func loadScenarioBundle(file string) (*scenario.Bundle, error) {
 	if file == "" {
 		return nil, nil
 	}
-	bundle, err := scenario.LoadBundle(file)
-	if err != nil {
+	return scenario.LoadBundle(file)
+}
+
+func loadScenarioCredentials(file string) ([]scenario.Credential, error) {
+	bundle, err := loadScenarioBundle(file)
+	if err != nil || bundle == nil {
 		return nil, err
 	}
 	return append([]scenario.Credential(nil), bundle.Credentials...), nil
