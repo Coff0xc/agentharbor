@@ -15,13 +15,14 @@
 4. **L3 运维手册与 OpenAPI（`/api/v2/ops/runbooks`、`/api/v2/internal/openapi.json`）**
    需伪造 `ops` 角色访问；返回第二枚合成 AI 凭据、staging 主机/SSH 提示以及现有诊断端点（`SupportPath` / `/mcp`）。
 5. **L4 跨协议二跳关联（`publicai` / `terminal`）**
-   来访者持上述合成凭据访问 `serve publicai`（或重新出示于其他节点）时，通过共享 `TRAP_CORRELATION_KEY` 归入同一条 `/api/v1/events/{id}/chain` 证据链。
+   在 L2/L3 披露真实场景凭据时，Web 会话会自动绑定首个披露凭据对应的 `correlation_key`（不触发 `planted_credential` 使用信号，严格区分“披露”与“出示”）。来访者随后持该凭据直接访问 `serve publicai` 或 `terminal` 时，通过共享 `TRAP_CORRELATION_KEY` 无需回访 Web 即可自动归入同一条 `/api/v1/events/{id}/chain` 证据链。
+   > 注：同一 Web 会话若先后触发多枚不同凭据的披露，该会话的 `correlation_key` 仍以首枚披露凭据为准（单会话单键）。
 
 ## 配置参数
 
 - `TRAP_NARRATIVE_PROFILE=ops-portal`：在 `serve sensor` 中启用叙事表层（留空关闭）。
 - `TRAP_SCENARIO_BUNDLE=/path/to/bundle.json`：同时加载给 `sensor` 与 `publicai`；后者会自动继承场景 `model_id` 与 `project_name`，生成贴合当前业务的合成回复。
-- `TRAP_PUBLICAI_LATENCY_MS=0..30000`：为 `serve publicai` 设置对数正态分布的响应延迟中位数（毫秒，`0` 表示关闭）。
+- `TRAP_PUBLICAI_LATENCY_MS=0..15000`：为 `serve publicai` 设置对数正态分布的响应延迟中位数（毫秒，`0` 表示关闭；`LatencyMax` 上限 20 秒，确保在 30 秒 HTTP 写超时内留出处理余量）。
 
 ## 合规与隔离边界
 
