@@ -15,6 +15,7 @@ import (
 	"github.com/Coff0xc/agentharbor/internal/config"
 	"github.com/Coff0xc/agentharbor/internal/evidence"
 	"github.com/Coff0xc/agentharbor/internal/fernet"
+	"github.com/Coff0xc/agentharbor/internal/httpserver"
 	"github.com/Coff0xc/agentharbor/internal/model"
 	"github.com/Coff0xc/agentharbor/internal/scenario"
 	"github.com/Coff0xc/agentharbor/internal/sensor"
@@ -430,5 +431,21 @@ func TestServiceScopedAnswersAreDeterministicAndSafe(t *testing.T) {
 	}
 	if strings.Contains(c1, "SECRET_INTERNAL_TOKEN") || strings.Contains(strings.ToLower(c1), "honeypot") {
 		t.Fatalf("answer leaked prompt or marker: %q", c1)
+	}
+}
+
+func TestLatencyCapLeavesWriteTimeoutHeadroom(t *testing.T) {
+	cfg := DefaultConfig()
+	httpCfg := httpserver.Defaults("127.0.0.1:0")
+	if cfg.LatencyMax > httpCfg.WriteTimeout-5*time.Second {
+		t.Fatalf("LatencyMax=%v does not leave >=5s headroom below WriteTimeout=%v", cfg.LatencyMax, httpCfg.WriteTimeout)
+	}
+	cfg.LatencyMedian = 15 * time.Second
+	cfg.LatencySigma = 2.0
+	server, _, _ := fixture(t, cfg, "sk-ah-"+strings.Repeat("cc", 32))
+	for i := 0; i < 64; i++ {
+		if got := server.delay(); got > cfg.LatencyMax {
+			t.Fatalf("delay()=%v exceeded LatencyMax=%v", got, cfg.LatencyMax)
+		}
 	}
 }

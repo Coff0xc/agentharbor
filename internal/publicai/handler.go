@@ -62,7 +62,7 @@ func DefaultConfig() Config {
 		RequestsPerMinute: 120, ModelListPerMin: 20,
 		KeyDailyCalls: 2000, KeyDailyTokens: 2_000_000,
 		IPDailyCalls: 5000, IPDailyTokens: 5_000_000, Now: time.Now,
-		LatencyMedian: 0, LatencySigma: 0.6, LatencyMax: 30 * time.Second,
+		LatencyMedian: 0, LatencySigma: 0.6, LatencyMax: 20 * time.Second,
 	}
 }
 

@@ -301,8 +301,8 @@ func (value Config) Validate() error {
 	if !narrative.ValidProfile(value.NarrativeProfile) {
 		return errors.New("TRAP_NARRATIVE_PROFILE must be empty or ops-portal")
 	}
-	if value.PublicAILatencyMS < 0 || value.PublicAILatencyMS > 30000 {
-		return errors.New("TRAP_PUBLICAI_LATENCY_MS must be between 0 and 30000")
+	if value.PublicAILatencyMS < 0 || value.PublicAILatencyMS > 15000 {
+		return errors.New("TRAP_PUBLICAI_LATENCY_MS must be between 0 and 15000")
 	}
 	if value.EvidenceKey != "" {
 		if _, err := fernet.ParseKey(value.EvidenceKey); err != nil {
