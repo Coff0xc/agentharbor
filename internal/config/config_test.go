@@ -177,3 +177,19 @@ func TestNarrativeProfileValidation(t *testing.T) {
 		t.Fatal("invalid narrative profile accepted")
 	}
 }
+
+func TestPublicAILatencyValidation(t *testing.T) {
+	cfg := Defaults()
+	if cfg.PublicAILatencyMS != 0 || cfg.Validate() != nil {
+		t.Fatalf("unexpected default publicai latency: %+v", cfg)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_PUBLICAI_LATENCY_MS": "450"}); err != nil || cfg.Validate() != nil || cfg.PublicAILatencyMS != 450 {
+		t.Fatalf("valid publicai latency rejected: %+v %v", cfg, err)
+	}
+	for _, invalid := range []int{-1, 30001} {
+		cfg.PublicAILatencyMS = invalid
+		if cfg.Validate() == nil {
+			t.Fatalf("invalid publicai latency accepted: %d", invalid)
+		}
+	}
+}

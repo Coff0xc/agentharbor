@@ -67,6 +67,7 @@ type Config struct {
 	FTPPort                      int
 	MySQLPort                    int
 	SMTPPort                     int
+	PublicAILatencyMS            int
 	AgentEnabled                 bool
 	LLMURL                       string
 	LLMModel                     string
@@ -188,8 +189,9 @@ func applyEnvironment(value *Config, environment map[string]string) error {
 		"TRAP_HTTP_PORT": &value.HTTPPort, "TRAP_AGENT_PORT": &value.AgentPort,
 		"TRAP_REDIS_PORT": &value.RedisPort, "TRAP_FTP_PORT": &value.FTPPort,
 		"TRAP_MYSQL_PORT": &value.MySQLPort, "TRAP_SMTP_PORT": &value.SMTPPort,
-		"TRAP_LLM_DAILY_CALLS":   &value.LLMDailyCalls,
-		"TRAP_LLM_SESSION_CALLS": &value.LLMSessionCalls, "TRAP_MINIMUM_DISK_MB": &value.MinimumDiskMB,
+		"TRAP_PUBLICAI_LATENCY_MS": &value.PublicAILatencyMS,
+		"TRAP_LLM_DAILY_CALLS":     &value.LLMDailyCalls,
+		"TRAP_LLM_SESSION_CALLS":   &value.LLMSessionCalls, "TRAP_MINIMUM_DISK_MB": &value.MinimumDiskMB,
 	}
 	for name, target := range ints {
 		if raw, ok := environment[name]; ok {
@@ -298,6 +300,9 @@ func (value Config) Validate() error {
 	}
 	if !narrative.ValidProfile(value.NarrativeProfile) {
 		return errors.New("TRAP_NARRATIVE_PROFILE must be empty or ops-portal")
+	}
+	if value.PublicAILatencyMS < 0 || value.PublicAILatencyMS > 30000 {
+		return errors.New("TRAP_PUBLICAI_LATENCY_MS must be between 0 and 30000")
 	}
 	if value.EvidenceKey != "" {
 		if _, err := fernet.ParseKey(value.EvidenceKey); err != nil {

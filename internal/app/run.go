@@ -396,7 +396,21 @@ func servePublicAI(ctx context.Context, cfg config.Config, address string) error
 		slog.Warn("correlation_key_fallback", "component", "publicai",
 			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")
 	}
-	adapter, err := publicai.New(runtime, publicai.DefaultConfig())
+	publicaiCfg := publicai.DefaultConfig()
+	if bundle != nil {
+		if bundle.Spec.ModelID != "" {
+			publicaiCfg.Model = bundle.Spec.ModelID
+		}
+		if bundle.Spec.ProjectName != "" {
+			publicaiCfg.ServiceName = bundle.Spec.ProjectName
+		}
+	} else if cfg.NarrativeProfile != "" {
+		publicaiCfg.ServiceName = runtime.Persona.Service
+	}
+	if cfg.PublicAILatencyMS > 0 {
+		publicaiCfg.LatencyMedian = time.Duration(cfg.PublicAILatencyMS) * time.Millisecond
+	}
+	adapter, err := publicai.New(runtime, publicaiCfg)
 	if err != nil {
 		_ = runtime.Close()
 		return err
