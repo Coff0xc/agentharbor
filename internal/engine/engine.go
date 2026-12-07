@@ -126,6 +126,10 @@ func (value *Engine) Interact(ctx context.Context, obs model.Observation, source
 				return ErrConflict
 			}
 			session.Canary = canonicalCanary(session.Canary)
+			if session.CorrelationKey == "" && obs.CorrelationKey != "" {
+				session.CorrelationKey = obs.CorrelationKey
+				session.KeyScheme = obs.KeyScheme
+			}
 		} else {
 			session = store.Session{ID: uuid.NewString(), SensorID: obs.SensorID, SessionKey: obs.SessionKey,
 				PeerRef: obs.PeerRef, Transport: obs.Transport, FirstSeen: now, State: "observed",

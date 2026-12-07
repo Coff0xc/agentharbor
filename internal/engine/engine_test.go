@@ -336,3 +336,42 @@ func assertMaintenance(t *testing.T, reply model.Reply, scene persona.Persona, s
 	}
 	t.Logf("maintenance stage=%s next=%q service=%s build=%s", stage, next, scene.Service, scene.Build)
 }
+
+func TestSessionCorrelationKeyBackfillsOnce(t *testing.T) {
+	eng := newWorkflowEngine(t, "observe", false, 100)
+	obs := workflowObservation("http")
+	readSessionCorr := func(sessionID string) (string, string) {
+		t.Helper()
+		var corr, scheme string
+		if err := eng.Store.DB.QueryRowContext(context.Background(),
+			"SELECT correlation_key, key_scheme FROM sessions WHERE id=?", sessionID).Scan(&corr, &scheme); err != nil {
+			t.Fatal(err)
+		}
+		return corr, scheme
+	}
+
+	// Step 1: anonymous session start (no correlation key).
+	reply := workflowInteract(t, eng, &obs, "root")
+	if corr, _ := readSessionCorr(reply.SessionID); corr != "" {
+		t.Fatalf("unexpected initial correlation key: %q", corr)
+	}
+
+	// Step 2: later event in the same session presents a planted credential -> must backfill.
+	firstKey := strings.Repeat("a", 32)
+	obs.CorrelationKey = firstKey
+	obs.KeyScheme = model.KeySchemeDerived
+	obs.Signals = []model.Signal{model.SignalPlantedCredential}
+	obs.CredentialID = "cred-1"
+	obs.PlacementID = "place-1"
+	workflowInteract(t, eng, &obs, "config")
+	if corr, scheme := readSessionCorr(reply.SessionID); corr != firstKey || scheme != model.KeySchemeDerived {
+		t.Fatalf("expected correlation key backfill (%q, %q), got (%q, %q)", firstKey, model.KeySchemeDerived, corr, scheme)
+	}
+
+	// Step 3: a subsequent observation with a different key must NOT overwrite the established key.
+	obs.CorrelationKey = strings.Repeat("b", 32)
+	workflowInteract(t, eng, &obs, "config")
+	if corr, _ := readSessionCorr(reply.SessionID); corr != firstKey {
+		t.Fatalf("expected existing correlation key %q to be preserved, got %q", firstKey, corr)
+	}
+}
