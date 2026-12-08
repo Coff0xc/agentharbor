@@ -85,10 +85,12 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		value.ServeMCP(writer, request, raw, peer)
 		return
 	}
-	if !passive && value.Narrative != nil {
-		if match, handled := value.Narrative.Handle(request.Method, clean, request.URL.RawQuery, request.Header); handled {
-			value.serveNarrative(writer, request, clean, raw, peer, match)
-			return
+	if !passive {
+		if pack := value.ActiveNarrative(); pack != nil {
+			if match, handled := pack.Handle(request.Method, clean, request.URL.RawQuery, request.Header); handled {
+				value.serveNarrative(writer, request, clean, raw, peer, pack, match)
+				return
+			}
 		}
 	}
 	userAgent := boundedHeader(request.UserAgent(), 256)
@@ -201,7 +203,7 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 	}
 }
 
-func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.Request, clean string, raw []byte, peer string, match narrative.Match) {
+func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.Request, clean string, raw []byte, peer string, pack *narrative.Pack, match narrative.Match) {
 	userAgent := boundedHeader(request.UserAgent(), 256)
 	bodyForIntent := string(raw)
 	if match.RedactBody {
@@ -251,7 +253,7 @@ func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.R
 	}
 	observation.CredentialID, observation.PlacementID = planted.ID, planted.PlacementID
 
-	summary := request.Method + " " + clean + " narrative=" + value.Narrative.Profile() +
+	summary := request.Method + " " + clean + " narrative=" + pack.Profile() +
 		" stage=" + match.Stage + " status=" + strconv.Itoa(match.Status)
 	if match.Role != "" {
 		summary += " role=" + match.Role

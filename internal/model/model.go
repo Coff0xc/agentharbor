@@ -187,11 +187,18 @@ func (value Reply) Validate() error {
 	return nil
 }
 
+// ValidNarrativeProfile reports whether value is empty (disabled) or a supported
+// web narrative profile.
+func ValidNarrativeProfile(value string) bool {
+	return value == "" || value == "ops-portal"
+}
+
 type Policy struct {
 	Version          int      `json:"version"`
 	Mode             string   `json:"mode"`
 	ChallengeEnabled bool     `json:"challenge_enabled"`
 	SamplePercent    int      `json:"sample_percent"`
+	NarrativeProfile string   `json:"narrative_profile,omitempty"`
 	ExpiresAt        *float64 `json:"expires_at"`
 }
 
@@ -200,13 +207,15 @@ type PolicyChange struct {
 	Mode             string `json:"mode"`
 	ChallengeEnabled bool   `json:"challenge_enabled"`
 	SamplePercent    int    `json:"sample_percent"`
+	NarrativeProfile string `json:"narrative_profile,omitempty"`
 	TTLSeconds       int    `json:"ttl_seconds"`
 }
 
 func (value PolicyChange) Validate() error {
 	if value.ExpectedVersion < 1 || value.SamplePercent < 0 || value.SamplePercent > 100 ||
 		value.TTLSeconds < 60 || value.TTLSeconds > 86400 ||
-		(value.Mode != "observe" && value.Mode != "adaptive" && value.Mode != "paused") {
+		(value.Mode != "observe" && value.Mode != "adaptive" && value.Mode != "paused") ||
+		!ValidNarrativeProfile(value.NarrativeProfile) {
 		return errors.New("invalid policy change")
 	}
 	return nil

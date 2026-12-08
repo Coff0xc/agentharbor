@@ -80,7 +80,6 @@ type Runtime struct {
 	ScenarioRoutes             map[string]ScenarioRoute
 	Outbox                     *delivery.Outbox
 	Persona                    persona.Persona
-	Narrative                  *narrative.Pack
 	Credentials                []scenario.Credential
 	Client                     *http.Client
 	Limiter                    *delivery.RateLimiter
@@ -98,14 +97,18 @@ type Runtime struct {
 	listening                  atomic.Bool
 	controlRefreshes           atomic.Uint64
 
-	operation  chan struct{}
-	replaySlot int
-	waitingMu  sync.Mutex
-	waiting    map[uuid.UUID]chan model.Reply
-	stateMu    sync.RWMutex
-	policy     model.Policy
-	seen       time.Time
-	directives map[string]Directive
+	operation        chan struct{}
+	replaySlot       int
+	waitingMu        sync.Mutex
+	waiting          map[uuid.UUID]chan model.Reply
+	stateMu          sync.RWMutex
+	policy           model.Policy
+	seen             time.Time
+	directives       map[string]Directive
+	narrativePack    *narrative.Pack
+	narrativeProfile string
+	scenarioBundle   *scenario.Bundle
+	scenarioRoleID   string
 
 	metricsMu sync.Mutex
 	now       func() time.Time
@@ -141,53 +144,73 @@ func New(ctx context.Context, cfg config.Config, outboxName string) (*Runtime, e
 		return nil, err
 	}
 	scene := persona.FromSettings(cfg.PrivacyKey, cfg.AuditKey, cfg.PersonaSeed, cfg.SSHPort, cfg.HTTPPort)
-	pack, err := narrative.New(narrative.Config{
-		Profile:    cfg.NarrativeProfile,
-		Persona:    scene,
-		MCPEnabled: cfg.MCPEnabled,
-	})
-	if err != nil {
-		_ = outbox.Close()
-		return nil, err
-	}
 	value := &Runtime{
 		Config: cfg, Outbox: outbox,
-		Persona:   scene,
-		Narrative: pack,
-		Client:    client, Limiter: delivery.NewRateLimiter(cfg.RequestsPerMinute),
+		Persona: scene,
+		Client:  client, Limiter: delivery.NewRateLimiter(cfg.RequestsPerMinute),
 		policy: model.Policy{Version: 1, Mode: "paused"}, directives: map[string]Directive{},
 		now: time.Now, operation: make(chan struct{}, 1), waiting: map[uuid.UUID]chan model.Reply{},
+	}
+	if err := value.buildNarrativeLocked(""); err != nil {
+		_ = outbox.Close()
+		return nil, err
 	}
 	return value, nil
 }
 
-// SetScenarioBundle binds scenario credentials and optionally rebuilds the
-// narrative surface using the bundle's synthetic artifacts without mutating
-// the node Persona used by other protocols.
+// ActiveNarrative returns the currently active web narrative pack, if any.
+func (value *Runtime) ActiveNarrative() *narrative.Pack {
+	value.stateMu.RLock()
+	defer value.stateMu.RUnlock()
+	return value.narrativePack
+}
+
+func (value *Runtime) effectiveNarrativeProfile(policyProfile string) string {
+	if policyProfile != "" {
+		return policyProfile
+	}
+	return value.Config.NarrativeProfile
+}
+
+func (value *Runtime) buildNarrativeLocked(policyProfile string) error {
+	effective := value.effectiveNarrativeProfile(policyProfile)
+	if effective == "" {
+		value.narrativePack = nil
+		value.narrativeProfile = ""
+		return nil
+	}
+	narrativePersona := value.Persona
+	if value.scenarioBundle != nil && value.scenarioBundle.Spec.ID != "" {
+		narrativePersona = narrativePersona.WithProject(value.scenarioBundle.Spec.ID)
+	}
+	pack, err := narrative.New(narrative.Config{
+		Profile:    effective,
+		Persona:    narrativePersona,
+		MCPEnabled: value.Config.MCPEnabled,
+		Bundle:     value.scenarioBundle,
+		RoleID:     value.scenarioRoleID,
+	})
+	if err != nil {
+		return err
+	}
+	value.narrativePack = pack
+	value.narrativeProfile = effective
+	return nil
+}
+
+// SetScenarioBundle binds scenario credentials and retains the bundle so
+// narrative profiles enabled at startup or via control policy hot-reload
+// include synthetic bundle keys without mutating the node Persona.
 func (value *Runtime) SetScenarioBundle(bundle *scenario.Bundle, roleID string) error {
 	if bundle == nil {
 		return nil
 	}
 	value.Credentials = append([]scenario.Credential(nil), bundle.Credentials...)
-	if value.Config.NarrativeProfile == "" {
-		return nil
-	}
-	narrativePersona := value.Persona
-	if bundle.Spec.ID != "" {
-		narrativePersona = narrativePersona.WithProject(bundle.Spec.ID)
-	}
-	pack, err := narrative.New(narrative.Config{
-		Profile:    value.Config.NarrativeProfile,
-		Persona:    narrativePersona,
-		MCPEnabled: value.Config.MCPEnabled,
-		Bundle:     bundle,
-		RoleID:     roleID,
-	})
-	if err != nil {
-		return err
-	}
-	value.Narrative = pack
-	return nil
+	value.stateMu.Lock()
+	defer value.stateMu.Unlock()
+	value.scenarioBundle = bundle
+	value.scenarioRoleID = roleID
+	return value.buildNarrativeLocked(value.policy.NarrativeProfile)
 }
 
 func NewHTTP(ctx context.Context, cfg config.Config) (*Runtime, error) {
@@ -313,6 +336,12 @@ func (value *Runtime) Synchronize(ctx context.Context) error {
 		directives[item.SensorID+":"+item.PeerRef] = item
 	}
 	value.stateMu.Lock()
+	if value.effectiveNarrativeProfile(policy.NarrativeProfile) != value.narrativeProfile {
+		if err := value.buildNarrativeLocked(policy.NarrativeProfile); err != nil {
+			value.stateMu.Unlock()
+			return err
+		}
+	}
 	value.policy = policy
 	value.directives = directives
 	value.seen = value.now()
@@ -337,6 +366,7 @@ func (value *Runtime) Synchronize(ctx context.Context) error {
 func validPolicy(value model.Policy) bool {
 	return value.Version >= 1 && value.SamplePercent >= 0 && value.SamplePercent <= 100 &&
 		(value.Mode == "observe" || value.Mode == "adaptive" || value.Mode == "paused") &&
+		model.ValidNarrativeProfile(value.NarrativeProfile) &&
 		(value.ExpiresAt == nil || *value.ExpiresAt > 0)
 }
 

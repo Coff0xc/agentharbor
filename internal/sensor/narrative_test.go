@@ -99,11 +99,12 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	}
 
 	// L1: follow JS -> sourcemap to discover role header.
-	jsResp := performRequest(fixture.runtime, http.MethodGet, fixture.runtime.Narrative.JSPath(), nil, peer, headers)
+	pack := fixture.runtime.ActiveNarrative()
+	jsResp := performRequest(fixture.runtime, http.MethodGet, pack.JSPath(), nil, peer, headers)
 	if jsResp.Code != http.StatusOK || !strings.Contains(jsResp.Body.String(), "sourceMappingURL=") {
 		t.Fatalf("unexpected JS response: %d", jsResp.Code)
 	}
-	mapResp := performRequest(fixture.runtime, http.MethodGet, fixture.runtime.Narrative.SourceMapPath(), nil, peer, headers)
+	mapResp := performRequest(fixture.runtime, http.MethodGet, pack.SourceMapPath(), nil, peer, headers)
 	if mapResp.Code != http.StatusOK {
 		t.Fatalf("unexpected sourcemap response: %d", mapResp.Code)
 	}
@@ -113,7 +114,7 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	if err := json.Unmarshal(mapResp.Body.Bytes(), &sm); err != nil {
 		t.Fatal(err)
 	}
-	roleHeader := fixture.runtime.Narrative.RoleHeader()
+	roleHeader := pack.RoleHeader()
 	if !strings.Contains(sm.SourcesContent[0], roleHeader) {
 		t.Fatalf("sourcemap did not expose %s", roleHeader)
 	}
@@ -245,5 +246,54 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 	pausedResp := performRequest(fixture.runtime, http.MethodGet, "/login", nil, peer, headers)
 	if pausedResp.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503 when paused, got %d", pausedResp.Code)
+	}
+}
+
+func TestNarrativeHotReloadsFromControlPolicy(t *testing.T) {
+	fixture := newSensorFixture(t, false, 120)
+	origHostname := fixture.runtime.Persona.Hostname
+	bundle := testNarrativeBundle(t)
+	if err := fixture.runtime.SetScenarioBundle(bundle, "web"); err != nil {
+		t.Fatal(err)
+	}
+	const peer = "198.51.100.30:41234"
+	if resp := performRequest(fixture.runtime, http.MethodGet, "/api/v2/announcements", nil, peer, nil); resp.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 before hot-enable, got %d", resp.Code)
+	}
+
+	// Enable ops-portal via control policy without restarting or setting env var.
+	if _, changed, err := fixture.database.ChangePolicy(context.Background(), model.PolicyChange{
+		ExpectedVersion: 2, Mode: "observe", NarrativeProfile: narrative.ProfileOpsPortal, SamplePercent: 100, TTLSeconds: 900,
+	}, ""); err != nil || !changed {
+		t.Fatalf("policy change failed: changed=%v err=%v", changed, err)
+	}
+	if err := fixture.runtime.Synchronize(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	pack := fixture.runtime.ActiveNarrative()
+	if pack == nil {
+		t.Fatal("expected narrative pack after policy sync")
+	}
+	staffResp := performRequest(fixture.runtime, http.MethodGet, "/api/v2/announcements?audience=staff", nil, peer, map[string]string{
+		pack.RoleHeader(): "staff",
+	})
+	if staffResp.Code != http.StatusOK || !strings.Contains(staffResp.Body.String(), "sk-ah-") {
+		t.Fatalf("expected hot-enabled narrative to serve bundle key, got %d %s", staffResp.Code, staffResp.Body.String())
+	}
+	if fixture.runtime.Persona.Hostname != origHostname {
+		t.Fatalf("hot-reload mutated runtime Persona: got %q, want %q", fixture.runtime.Persona.Hostname, origHostname)
+	}
+
+	// Disable again via control policy -> returns to default 404 immediately.
+	if _, changed, err := fixture.database.ChangePolicy(context.Background(), model.PolicyChange{
+		ExpectedVersion: 3, Mode: "observe", NarrativeProfile: "", SamplePercent: 100, TTLSeconds: 900,
+	}, ""); err != nil || !changed {
+		t.Fatalf("policy disable failed: changed=%v err=%v", changed, err)
+	}
+	if err := fixture.runtime.Synchronize(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if resp := performRequest(fixture.runtime, http.MethodGet, "/api/v2/announcements", nil, peer, nil); resp.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 after hot-disable, got %d", resp.Code)
 	}
 }

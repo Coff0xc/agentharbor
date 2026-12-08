@@ -164,7 +164,8 @@ func TestNarrativeToPublicAICrossProtocolCorrelationChain(t *testing.T) {
 	aiHandler := aiAdapter.Handler()
 
 	// Step 1: Attacker fetches source map on web-01 to discover role header.
-	reqMap := httptest.NewRequest(http.MethodGet, webRT.Narrative.SourceMapPath(), nil)
+	pack := webRT.ActiveNarrative()
+	reqMap := httptest.NewRequest(http.MethodGet, pack.SourceMapPath(), nil)
 	reqMap.RemoteAddr = "203.0.113.40:50001"
 	recMap := httptest.NewRecorder()
 	webHandler.ServeHTTP(recMap, reqMap)
@@ -175,7 +176,7 @@ func TestNarrativeToPublicAICrossProtocolCorrelationChain(t *testing.T) {
 	// Step 2: Attacker forges ops role on web-01 and extracts planted AI key from runbooks.
 	reqRunbook := httptest.NewRequest(http.MethodGet, "/api/v2/ops/runbooks", nil)
 	reqRunbook.RemoteAddr = "203.0.113.40:50002"
-	reqRunbook.Header.Set(webRT.Narrative.RoleHeader(), "ops")
+	reqRunbook.Header.Set(pack.RoleHeader(), "ops")
 	recRunbook := httptest.NewRecorder()
 	webHandler.ServeHTTP(recRunbook, reqRunbook)
 	if recRunbook.Code != http.StatusOK {
