@@ -9,7 +9,7 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 
 ### Added
 
-- Opt-in `TRAP_NARRATIVE_PROFILE=ops-portal` multi-step web decoy chain (`internal/narrative`, `docs/narrative-chains.md`) with source-map discovery, role-header gating, password body redaction, and scenario-bound `publicai` / SSH handoff.
+- Opt-in `ops-portal` multi-step web decoy chain (`internal/narrative`, `docs/narrative-chains.md`) with management console hot-toggle (global & per-node `narrative_profile` policy, plus `TRAP_NARRATIVE_PROFILE` fallback), source-map discovery, role-header gating, password body redaction, and scenario-bound `publicai` / SSH handoff.
 - `TRAP_PUBLICAI_LATENCY_MS` (`0..15000`) and scenario-contextual synthetic responses in `internal/publicai`.
 
 ### Changed

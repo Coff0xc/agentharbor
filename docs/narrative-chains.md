@@ -18,9 +18,19 @@
    在 L2/L3 披露真实场景凭据时，Web 会话会自动绑定首个披露凭据对应的 `correlation_key`（不触发 `planted_credential` 使用信号，严格区分“披露”与“出示”）。来访者随后持该凭据直接访问 `serve publicai` 或 `terminal` 时，通过共享 `TRAP_CORRELATION_KEY` 无需回访 Web 即可自动归入同一条 `/api/v1/events/{id}/chain` 证据链。
    > 注：同一 Web 会话若先后触发多枚不同凭据的披露，该会话的 `correlation_key` 仍以首枚披露凭据为准（单会话单键）。
 
-## 配置参数
+## 配置与开启方式
 
-- `TRAP_NARRATIVE_PROFILE=ops-portal`：在 `serve sensor` 中启用叙事表层（留空关闭）。
+### 1. 管理台热切换（推荐）
+
+在控制台「策略」页（支持“中心默认策略”或按单节点专属覆盖）将 **Web 叙事表层** 切换为 `ops-portal` 并保存：
+
+- 无需修改服务器文件或重启容器，HTTP 探针约 5 秒内自动热生效，变更记入审计链（`policy_changed`）。
+- 策略有效期结束后自动随 `ChallengeEnabled` 一同回落为关闭（或由节点环境变量兜底）。
+- 线协议对 `narrative_profile` 使用 `omitempty`，关闭时不输出该字段，保持对未升级旧探针的兼容。
+
+### 2. 环境变量（节点启动默认 / 兜底）
+
+- `TRAP_NARRATIVE_PROFILE=ops-portal`：在 `serve sensor` 中默认启用叙事表层（留空则仅受管理台策略控制）。
 - `TRAP_SCENARIO_BUNDLE=/path/to/bundle.json`：同时加载给 `sensor` 与 `publicai`；后者会自动继承场景 `model_id` 与 `project_name`，生成贴合当前业务的合成回复。
 - `TRAP_PUBLICAI_LATENCY_MS=0..15000`：为 `serve publicai` 设置对数正态分布的响应延迟中位数（毫秒，`0` 表示关闭；`LatencyMax` 上限 20 秒，确保在 30 秒 HTTP 写超时内留出处理余量）。
 
