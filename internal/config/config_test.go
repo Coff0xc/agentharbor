@@ -161,3 +161,35 @@ func TestLurePortsDefaultOffAndMustBeDistinct(t *testing.T) {
 		t.Fatal("lure port colliding with HTTP was accepted")
 	}
 }
+
+func TestNarrativeProfileValidation(t *testing.T) {
+	cfg := Defaults()
+	if cfg.NarrativeProfile != "" || cfg.Validate() != nil {
+		t.Fatalf("default narrative profile should be empty and valid: %+v", cfg)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_NARRATIVE_PROFILE": "ops-portal"}); err != nil || cfg.Validate() != nil {
+		t.Fatalf("valid narrative profile rejected: %+v %v", cfg, err)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_NARRATIVE_PROFILE": "bogus"}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Validate() == nil {
+		t.Fatal("invalid narrative profile accepted")
+	}
+}
+
+func TestPublicAILatencyValidation(t *testing.T) {
+	cfg := Defaults()
+	if cfg.PublicAILatencyMS != 0 || cfg.Validate() != nil {
+		t.Fatalf("unexpected default publicai latency: %+v", cfg)
+	}
+	if err := applyEnvironment(&cfg, map[string]string{"TRAP_PUBLICAI_LATENCY_MS": "15000"}); err != nil || cfg.Validate() != nil || cfg.PublicAILatencyMS != 15000 {
+		t.Fatalf("valid publicai latency rejected: %+v %v", cfg, err)
+	}
+	for _, invalid := range []int{-1, 15001} {
+		cfg.PublicAILatencyMS = invalid
+		if cfg.Validate() == nil {
+			t.Fatalf("invalid publicai latency accepted: %d", invalid)
+		}
+	}
+}

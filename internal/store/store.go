@@ -444,7 +444,8 @@ func (value *Store) ChangePolicy(ctx context.Context, change model.PolicyChange,
 		}
 		expires := model.Epoch(time.Now()) + float64(change.TTLSeconds)
 		result = model.Policy{Version: current.Version + 1, Mode: change.Mode,
-			ChallengeEnabled: change.ChallengeEnabled, SamplePercent: change.SamplePercent, ExpiresAt: &expires}
+			ChallengeEnabled: change.ChallengeEnabled, SamplePercent: change.SamplePercent,
+			NarrativeProfile: change.NarrativeProfile, ExpiresAt: &expires}
 		encoded, err := canonical.Marshal(result)
 		if err != nil {
 			return err
@@ -459,7 +460,8 @@ func (value *Store) ChangePolicy(ctx context.Context, change model.PolicyChange,
 		}
 		detail := map[string]any{"version": result.Version, "mode": result.Mode,
 			"challenge_enabled": result.ChallengeEnabled, "sample_percent": result.SamplePercent,
-			"expires_at": expires, "node_id": nodeID}
+			"narrative_profile": result.NarrativeProfile,
+			"expires_at":        expires, "node_id": nodeID}
 		if err := value.Audit(ctx, tx, "policy_changed", detail); err != nil {
 			return err
 		}

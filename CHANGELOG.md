@@ -7,9 +7,18 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in `ops-portal` multi-step web decoy chain (`internal/narrative`, `docs/narrative-chains.md`) with management console hot-toggle (global & per-node `narrative_profile` policy, plus `TRAP_NARRATIVE_PROFILE` fallback), source-map discovery, role-header gating, password body redaction, and scenario-bound `publicai` / SSH handoff.
+- `TRAP_PUBLICAI_LATENCY_MS` (`0..15000`) and scenario-contextual synthetic responses in `internal/publicai`.
+
 ### Changed
 
 - Relicensed the public tree from MIT to **AGPL-3.0**.
+
+### Fixed
+
+- Backfill session `correlation_key` / `key_scheme` in `internal/engine` when a planted credential is disclosed or presented later in an existing session.
 
 ## [2.10.1] - 2026-11-30
 

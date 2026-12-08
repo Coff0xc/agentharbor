@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Coff0xc/agentharbor/internal/fernet"
+	"github.com/Coff0xc/agentharbor/internal/narrative"
 )
 
 var (
@@ -53,6 +54,7 @@ type Config struct {
 	SpoolLimit                   int
 	RequestsPerMinute            int
 	MCPEnabled                   bool
+	NarrativeProfile             string
 	SSHConnections               int
 	SSHIdleSeconds               int
 	SSHSessionSeconds            int
@@ -65,6 +67,7 @@ type Config struct {
 	FTPPort                      int
 	MySQLPort                    int
 	SMTPPort                     int
+	PublicAILatencyMS            int
 	AgentEnabled                 bool
 	LLMURL                       string
 	LLMModel                     string
@@ -148,7 +151,8 @@ func applyEnvironment(value *Config, environment map[string]string) error {
 		"TRAP_CORRELATION_KEY": &value.CorrelationKey,
 		"TRAP_AUDIT_KEY":       &value.AuditKey, "TRAP_SENSOR_ID": &value.SensorID,
 		"TRAP_NODE_ID": &value.NodeID, "TRAP_PERSONA_SEED": &value.PersonaSeed,
-		"TRAP_EVIDENCE_KEY": &value.EvidenceKey, "TRAP_CONTROL_URL": &value.ControlURL,
+		"TRAP_NARRATIVE_PROFILE": &value.NarrativeProfile,
+		"TRAP_EVIDENCE_KEY":      &value.EvidenceKey, "TRAP_CONTROL_URL": &value.ControlURL,
 		"TRAP_CONTROL_CA": &value.ControlCA, "TRAP_CONTROL_TLS_CERT": &value.ControlTLSCert,
 		"TRAP_CONTROL_TLS_KEY": &value.ControlTLSKey, "TRAP_LLM_URL": &value.LLMURL,
 		"TRAP_LLM_MODEL": &value.LLMModel, "TRAP_LLM_KEY": &value.LLMKey,
@@ -185,8 +189,9 @@ func applyEnvironment(value *Config, environment map[string]string) error {
 		"TRAP_HTTP_PORT": &value.HTTPPort, "TRAP_AGENT_PORT": &value.AgentPort,
 		"TRAP_REDIS_PORT": &value.RedisPort, "TRAP_FTP_PORT": &value.FTPPort,
 		"TRAP_MYSQL_PORT": &value.MySQLPort, "TRAP_SMTP_PORT": &value.SMTPPort,
-		"TRAP_LLM_DAILY_CALLS":   &value.LLMDailyCalls,
-		"TRAP_LLM_SESSION_CALLS": &value.LLMSessionCalls, "TRAP_MINIMUM_DISK_MB": &value.MinimumDiskMB,
+		"TRAP_PUBLICAI_LATENCY_MS": &value.PublicAILatencyMS,
+		"TRAP_LLM_DAILY_CALLS":     &value.LLMDailyCalls,
+		"TRAP_LLM_SESSION_CALLS":   &value.LLMSessionCalls, "TRAP_MINIMUM_DISK_MB": &value.MinimumDiskMB,
 	}
 	for name, target := range ints {
 		if raw, ok := environment[name]; ok {
@@ -292,6 +297,12 @@ func (value Config) Validate() error {
 	}
 	if value.PersonaSeed != "" && !seedPattern.MatchString(value.PersonaSeed) {
 		return errors.New("TRAP_PERSONA_SEED must be 64 lowercase hexadecimal characters")
+	}
+	if !narrative.ValidProfile(value.NarrativeProfile) {
+		return errors.New("TRAP_NARRATIVE_PROFILE must be empty or ops-portal")
+	}
+	if value.PublicAILatencyMS < 0 || value.PublicAILatencyMS > 15000 {
+		return errors.New("TRAP_PUBLICAI_LATENCY_MS must be between 0 and 15000")
 	}
 	if value.EvidenceKey != "" {
 		if _, err := fernet.ParseKey(value.EvidenceKey); err != nil {

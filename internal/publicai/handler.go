@@ -38,6 +38,7 @@ const (
 // Config is fixed synthetic behaviour. There is deliberately no upstream URL.
 type Config struct {
 	Model             string
+	ServiceName       string
 	MaxBodyBytes      int64
 	Concurrency       int
 	RequestsPerMinute int
@@ -61,7 +62,7 @@ func DefaultConfig() Config {
 		RequestsPerMinute: 120, ModelListPerMin: 20,
 		KeyDailyCalls: 2000, KeyDailyTokens: 2_000_000,
 		IPDailyCalls: 5000, IPDailyTokens: 5_000_000, Now: time.Now,
-		LatencyMedian: 0, LatencySigma: 0.6, LatencyMax: 30 * time.Second,
+		LatencyMedian: 0, LatencySigma: 0.6, LatencyMax: 20 * time.Second,
 	}
 }
 
@@ -197,7 +198,7 @@ func (value *Server) serve(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	promptTokens := estimateTokens(messages)
-	answer := syntheticAnswer(messages)
+	answer := syntheticAnswer(value.Config.ServiceName, messages)
 	completionTokens := estimateTokensText(answer)
 	if !value.charge(strings.ToLower(authKind)+":"+match.ID, peer, promptTokens+completionTokens) {
 		value.record(request.Context(), peer, path, authKind, match, "quota_exceeded", len(messages), "")
@@ -474,10 +475,37 @@ func estimateTokensText(value string) int {
 
 // syntheticAnswer is deterministic for a request but never echoes the prompt,
 // including injection attempts. It contains no system text and no secret.
-func syntheticAnswer(messages []any) string {
+func syntheticAnswer(serviceName string, messages []any) string {
 	sum := sha256.Sum256([]byte(fingerprint(messages)))
+	if clean := sanitizeServiceName(serviceName); clean != "" {
+		pool := serviceAnswers(clean)
+		return pool[int(sum[0])%len(pool)]
+	}
 	index := int(sum[0]) % len(answers)
 	return answers[index]
+}
+
+func sanitizeServiceName(raw string) string {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(raw) {
+		if b.Len() >= 48 {
+			break
+		}
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == ' ' {
+			b.WriteRune(r)
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func serviceAnswers(service string) []string {
+	return []string{
+		service + " reconciliation batch status is staging-ready; no ledger discrepancies were flagged in the latest window.",
+		"Checked " + service + " staging replica health: primary read-only checks passed, pending ops runbook sign-off.",
+		"For " + service + ", automated payout verification requires confirming the staging environment before any state change.",
+		"No write operation was executed for " + service + " because the maintenance change window is currently locked.",
+		"Summary for " + service + ": configuration snapshot matches the staging release, and database diagnostics remain read-only.",
+	}
 }
 
 func fingerprint(messages []any) string {

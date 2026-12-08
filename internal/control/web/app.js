@@ -154,6 +154,7 @@ function renderRuntimeStatus(status) {
     identity.append(node("strong", item.label), node("small", item.id));
     if (item.revoked) identity.append(node("span", "凭据已吊销", "badge warn"));
     current.append(node("span", labels[policy.mode], "badge"), node("small", `版本 ${policy.version}；${policy.expires_at ? `到期 ${fmtTime(policy.expires_at)}` : "未设置到期时间"}`));
+    if (policy.narrative_profile) current.append(node("small", `叙事表层：${policy.narrative_profile}`));
     row.append(identity, node("td", item.policy_source === "override" ? "节点专属" : "继承中心默认"), current, node("td", policy.mode === "adaptive" && policy.challenge_enabled && policy.sample_percent > 0 ? `投放，采样 ${policy.sample_percent}%` : `未投放；配置采样 ${policy.sample_percent}%`));
     rows.append(row);
   }
@@ -387,6 +388,7 @@ async function loadPolicy() {
     state.policy = policy; state.policyScope = scope; state.policyToken = token;
     document.querySelector(`input[name=mode][value=${policy.mode}]`).checked = true;
     $("sample-percent").value = policy.sample_percent; $("challenge").checked = policy.challenge_enabled;
+    $("narrative-profile").value = policy.narrative_profile || "";
     $("policy-version").textContent = `版本 ${policy.version}`;
     $("expiry").textContent = policy.expires_at ? `当前策略到期：${fmtTime(policy.expires_at)}` : "当前策略未设置到期时间。";
   } catch (error) {
@@ -399,7 +401,7 @@ $("policy-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.policy || state.policyLoading || state.policySaving || state.policyScope !== $("policy-node").value || state.policyToken !== state.token) return;
   const scope = state.policyScope, token = state.token, request = state.policyRequest, mutation = ++state.policyMutation;
-  const body = JSON.stringify({ expected_version: state.policy.version, mode: document.querySelector("input[name=mode]:checked").value, challenge_enabled: $("challenge").checked, sample_percent: Number($("sample-percent").value), ttl_seconds: Number($("ttl").value) });
+  const body = JSON.stringify({ expected_version: state.policy.version, mode: document.querySelector("input[name=mode]:checked").value, challenge_enabled: $("challenge").checked, sample_percent: Number($("sample-percent").value), narrative_profile: $("narrative-profile").value, ttl_seconds: Number($("ttl").value) });
   const current = () => token === state.token && scope === $("policy-node").value && request === state.policyRequest && state.tab === "policy";
   state.policySaving = true; updatePolicyControls();
   try { await json(policyPath(scope), { method: "PUT", body }); if (current()) { await loadPolicy(); if (token === state.token && scope === $("policy-node").value && state.tab === "policy") notify("策略已保存。有效期结束后自动回到观察模式。"); } }
@@ -451,7 +453,7 @@ async function loadNodes() {
     operations.append(actionButton("查看会话", async () => { await openTab("sessions"); $("node-filter").value = item.id; state.offset = 0; await loadSessions(); }), actionButton("配置策略", async () => { await openTab("policy"); $("policy-node").value = item.id; await loadPolicy(); }), actionButton("轮换凭据", () => reviewNodeAction(item, "rotate")), actionButton(item.evidence_key_ready ? "轮换证据密钥" : "重绑证据密钥", () => reviewNodeAction(item, "evidence")));
     if (!item.revoked) operations.append(actionButton("吊销凭据", () => reviewNodeAction(item, "revoke")));
     const policy = node("td", item.policy_override ? "节点专属" : "继承默认");
-    if (item.effective_policy) { const effective = item.effective_policy; policy.append(node("small", labels[effective.mode]), node("small", effective.mode === "adaptive" && effective.challenge_enabled && effective.sample_percent > 0 ? `专属线索采样 ${effective.sample_percent}%` : "未投放专属线索"), node("small", effective.expires_at ? `到期 ${fmtTime(effective.expires_at)}` : "未设置到期时间")); }
+    if (item.effective_policy) { const effective = item.effective_policy; policy.append(node("small", labels[effective.mode]), node("small", effective.mode === "adaptive" && effective.challenge_enabled && effective.sample_percent > 0 ? `专属线索采样 ${effective.sample_percent}%` : "未投放专属线索")); if (effective.narrative_profile) policy.append(node("small", `叙事表层：${effective.narrative_profile}`)); policy.append(node("small", effective.expires_at ? `到期 ${fmtTime(effective.expires_at)}` : "未设置到期时间")); }
     row.append(identity, health, node("td", `${item.pending} 待发送 / ${item.sessions} 会话`), policy, operations); $("node-rows").append(row);
   }
   syncNodeSelect("node-filter", "全部节点"); syncNodeSelect("policy-node", "中心默认策略"); syncNodeSelect("agent-baseline-node", "选择节点"); syncNodeSelect("agent-node-filter", "全部节点");

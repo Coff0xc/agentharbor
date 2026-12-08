@@ -19,6 +19,7 @@ import (
 	"github.com/Coff0xc/agentharbor/internal/delivery"
 	"github.com/Coff0xc/agentharbor/internal/evidence"
 	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/agentharbor/internal/narrative"
 	"github.com/Coff0xc/agentharbor/internal/privacy"
 	"github.com/Coff0xc/agentharbor/internal/scenario"
 )
@@ -78,13 +79,26 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		api.Error(writer, http.StatusRequestEntityTooLarge, "request_too_large")
 		return
 	}
+	redactLoginBody := clean == "/api/v2/auth/login"
 	passive := value.Paused()
 	if !passive && value.Config.MCPEnabled && clean == "/mcp" {
 		value.ServeMCP(writer, request, raw, peer)
 		return
 	}
+	if !passive {
+		if pack := value.ActiveNarrative(); pack != nil {
+			if match, handled := pack.Handle(request.Method, clean, request.URL.RawQuery, request.Header); handled {
+				value.serveNarrative(writer, request, clean, raw, peer, pack, match)
+				return
+			}
+		}
+	}
 	userAgent := boundedHeader(request.UserAgent(), 256)
-	target, signals, canary := privacy.HTTPIntent(clean, request.URL.RawQuery, string(raw), userAgent, value.Persona)
+	bodyForIntent := string(raw)
+	if redactLoginBody {
+		bodyForIntent = ""
+	}
+	target, signals, canary := privacy.HTTPIntent(clean, request.URL.RawQuery, bodyForIntent, userAgent, value.Persona)
 	authKind := "absent"
 	var planted scenario.Match
 	if presented := presentedAuthorization(boundedHeader(request.Header.Get("Authorization"), 256)); len(presented) > 0 {
@@ -133,7 +147,10 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 	if planted.ID != "" {
 		summary += " credential=" + planted.ID
 	}
-	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent + "\n" + string(raw)
+	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent
+	if !redactLoginBody {
+		captureInput += "\n" + string(raw)
+	}
 	sealed, captureErr := evidence.Capture(value.Config.EvidenceKey, peer, "http", summary, captureInput,
 		observation.EventID, observation.SensorID, nil)
 	if captureErr != nil {
@@ -184,6 +201,142 @@ func (value *Runtime) serveHTTP(writer http.ResponseWriter, request *http.Reques
 	if writeErr == nil {
 		value.reportDelivery(request.Context(), observation, "write_succeeded")
 	}
+}
+
+func (value *Runtime) serveNarrative(writer http.ResponseWriter, request *http.Request, clean string, raw []byte, peer string, pack *narrative.Pack, match narrative.Match) {
+	userAgent := boundedHeader(request.UserAgent(), 256)
+	bodyForIntent := string(raw)
+	if match.RedactBody {
+		bodyForIntent = ""
+	}
+	_, intentSignals, _ := privacy.HTTPIntent(clean, request.URL.RawQuery, bodyForIntent, userAgent, value.Persona)
+	signals := mergeUniqueSignals(match.Signals, intentSignals)
+
+	authKind := "absent"
+	var planted scenario.Match
+	if presented := presentedAuthorization(boundedHeader(request.Header.Get("Authorization"), 256)); len(presented) > 0 {
+		if m, ok := scenario.MatchToken(value.Credentials, presented, time.Now().UTC()); ok {
+			planted, authKind = m, "planted"
+			signals = mergeUniqueSignals(signals, []model.Signal{model.SignalPlantedCredential})
+		} else {
+			authKind = "unmatched"
+		}
+	}
+	if len(signals) > 7 {
+		signals = signals[:7]
+	}
+
+	sessionKey := privacy.Digest(value.Config.PrivacyKey,
+		"http:"+peer+":"+userAgent+":"+strconv.FormatInt(time.Now().Unix()/1800, 10), 64)
+	method := model.Method("OTHER")
+	switch request.Method {
+	case http.MethodGet:
+		method = model.Method("GET")
+	case http.MethodPost:
+		method = model.Method("POST")
+	case http.MethodHead:
+		method = model.Method("HEAD")
+	}
+
+	correlationKey := value.CorrelationRef(planted.ID)
+	if correlationKey == "" && match.DisclosedCredentialID != "" {
+		// Option A: bind the web disclosure session to the disclosed credential's
+		// correlation_key without marking it as presented (SignalPlantedCredential),
+		// so a direct second-hop into publicai/terminal joins the same chain.
+		correlationKey = value.CorrelationRef(match.DisclosedCredentialID)
+	}
+	observation := value.Observation(peer, sessionKey, "http", match.Target, signals, method, "")
+	observation.Respond = false
+	observation.CorrelationKey = correlationKey
+	if correlationKey != "" {
+		observation.KeyScheme = value.CorrelationScheme()
+	}
+	observation.CredentialID, observation.PlacementID = planted.ID, planted.PlacementID
+
+	summary := request.Method + " " + clean + " narrative=" + pack.Profile() +
+		" stage=" + match.Stage + " status=" + strconv.Itoa(match.Status)
+	if match.Role != "" {
+		summary += " role=" + match.Role
+	}
+	if match.Audience != "" {
+		summary += " audience=" + match.Audience
+	}
+	if match.DisclosedPlacement != "" {
+		summary += " disclosed_placement=" + match.DisclosedPlacement
+	}
+	if match.DisclosedCredentialID != "" {
+		summary += " disclosed_credential=" + match.DisclosedCredentialID
+	}
+	if authKind != "absent" {
+		summary += " auth_kind=" + authKind
+	}
+	if planted.ID != "" {
+		summary += " credential=" + planted.ID
+	}
+
+	captureInput := request.Method + " " + safeURL(request) + "\n" + userAgent
+	if !match.RedactBody && clean != "/api/v2/auth/login" && len(raw) > 0 {
+		captureInput += "\n" + string(raw)
+	}
+	sealed, captureErr := evidence.Capture(value.Config.EvidenceKey, peer, "http", summary, captureInput,
+		observation.EventID, observation.SensorID, nil)
+	if captureErr != nil {
+		value.Increment("errors")
+		api.Error(writer, http.StatusServiceUnavailable, "evidence_unavailable")
+		return
+	}
+	observation.Evidence = sealed
+
+	reply, err := value.Deliver(request.Context(), observation)
+	if err != nil {
+		value.Increment("errors")
+		value.recordFailure(err)
+		api.Text(writer, http.StatusServiceUnavailable, "Service temporarily unavailable\n")
+		return
+	}
+	if reply.Status == http.StatusServiceUnavailable && reply.Source == "fallback" {
+		api.Text(writer, http.StatusServiceUnavailable, "Service temporarily unavailable\n")
+		return
+	}
+
+	writer.Header().Set("X-Robots-Tag", "noindex")
+	if match.CacheControl != "" {
+		writer.Header().Set("Cache-Control", match.CacheControl)
+	}
+	if strings.HasPrefix(match.ContentType, "text/html") {
+		writer.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	}
+	if match.Status == http.StatusMethodNotAllowed {
+		if match.Target == "login" && match.Stage == "l0_login_post" {
+			writer.Header().Set("Allow", http.MethodPost)
+		} else {
+			writer.Header().Set("Allow", "GET, HEAD")
+		}
+	}
+	writer.Header().Set("Content-Type", match.ContentType)
+	writer.Header().Set("Content-Length", strconv.Itoa(len(match.Body)))
+	writer.WriteHeader(match.Status)
+	if request.Method == http.MethodHead {
+		return
+	}
+	if _, writeErr := io.WriteString(writer, match.Body); writeErr != nil && !errors.Is(writeErr, context.Canceled) {
+		slog.Debug("sensor_response_write_failed", "component", "sensor")
+	}
+}
+
+func mergeUniqueSignals(base, extra []model.Signal) []model.Signal {
+	seen := make(map[model.Signal]bool, len(base)+len(extra))
+	out := make([]model.Signal, 0, len(base)+len(extra))
+	for _, list := range [][]model.Signal{base, extra} {
+		for _, s := range list {
+			if s == "" || seen[s] {
+				continue
+			}
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // reportDelivery advances a managed-decoy hit to write_succeeded. It records

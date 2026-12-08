@@ -138,3 +138,42 @@ func TestNodeAdminDiagnosticsKeepInternalPolicyWireUnchanged(t *testing.T) {
 		t.Fatal("internal policy added incompatible diagnostics", response.Code)
 	}
 }
+
+func TestPolicyNarrativeProfileValidationAndWireCompatibility(t *testing.T) {
+	f := newControlFixture(t)
+
+	// Invalid profile must be rejected with 422.
+	invalid := f.request(t, http.MethodPut, "/api/v1/policy", f.admin, map[string]any{
+		"expected_version": 1, "mode": "observe", "challenge_enabled": false, "sample_percent": 100,
+		"narrative_profile": "bogus", "ttl_seconds": 900,
+	})
+	if invalid.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for invalid narrative_profile, got %d %s", invalid.Code, invalid.Body.String())
+	}
+
+	// Valid ops-portal profile saves on global policy and propagates to /internal/v1/policy.
+	enabled := f.request(t, http.MethodPut, "/api/v1/policy", f.admin, map[string]any{
+		"expected_version": 1, "mode": "observe", "challenge_enabled": false, "sample_percent": 100,
+		"narrative_profile": "ops-portal", "ttl_seconds": 900,
+	})
+	if enabled.Code != http.StatusOK || !strings.Contains(enabled.Body.String(), `"narrative_profile":"ops-portal"`) {
+		t.Fatalf("expected narrative_profile=ops-portal, got %d %s", enabled.Code, enabled.Body.String())
+	}
+	internalEnabled := f.request(t, http.MethodGet, "/internal/v1/policy", f.node, nil)
+	if internalEnabled.Code != http.StatusOK || !strings.Contains(internalEnabled.Body.String(), `"narrative_profile":"ops-portal"`) {
+		t.Fatalf("expected internal policy to include narrative_profile, got %d %s", internalEnabled.Code, internalEnabled.Body.String())
+	}
+
+	// Clearing back to empty omits narrative_profile from JSON wire (older sensor compatibility).
+	disabled := f.request(t, http.MethodPut, "/api/v1/policy", f.admin, map[string]any{
+		"expected_version": 2, "mode": "observe", "challenge_enabled": false, "sample_percent": 100,
+		"narrative_profile": "", "ttl_seconds": 900,
+	})
+	if disabled.Code != http.StatusOK || strings.Contains(disabled.Body.String(), "narrative_profile") {
+		t.Fatalf("expected omitted narrative_profile when empty, got %d %s", disabled.Code, disabled.Body.String())
+	}
+	internalDisabled := f.request(t, http.MethodGet, "/internal/v1/policy", f.node, nil)
+	if internalDisabled.Code != http.StatusOK || strings.Contains(internalDisabled.Body.String(), "narrative_profile") {
+		t.Fatalf("expected internal wire to omit narrative_profile when empty, got %d %s", internalDisabled.Code, internalDisabled.Body.String())
+	}
+}

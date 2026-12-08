@@ -33,6 +33,7 @@ import (
 	"github.com/Coff0xc/agentharbor/internal/lureproto"
 	"github.com/Coff0xc/agentharbor/internal/privacy"
 	"github.com/Coff0xc/agentharbor/internal/publicai"
+	"github.com/Coff0xc/agentharbor/internal/scenario"
 	"github.com/Coff0xc/agentharbor/internal/sensor"
 	"github.com/Coff0xc/agentharbor/internal/store"
 	"github.com/Coff0xc/agentharbor/internal/terminal"
@@ -312,23 +313,34 @@ func serveControl(ctx context.Context, cfg config.Config, address string) error 
 	return nil
 }
 
+func openHTTPSensorWithScenario(ctx context.Context, cfg config.Config, component string) (*sensor.Runtime, *scenario.Bundle, error) {
+	runtime, err := sensor.NewHTTP(ctx, cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	if cfg.CorrelationKey == "" {
+		slog.Warn("correlation_key_fallback", "component", component,
+			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")
+	}
+	bundle, err := loadScenarioBundle(os.Getenv("TRAP_SCENARIO_BUNDLE"))
+	if err != nil {
+		_ = runtime.Close()
+		return nil, nil, err
+	}
+	if err := runtime.SetScenarioBundle(bundle, os.Getenv("TRAP_SCENARIO_ROLE")); err != nil {
+		_ = runtime.Close()
+		return nil, nil, err
+	}
+	return runtime, bundle, nil
+}
+
 func serveSensor(ctx context.Context, cfg config.Config, address string) error {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	runtime, err := sensor.NewHTTP(runCtx, cfg)
+	runtime, _, err := openHTTPSensorWithScenario(runCtx, cfg, "sensor")
 	if err != nil {
 		return err
 	}
-	if cfg.CorrelationKey == "" {
-		slog.Warn("correlation_key_fallback", "component", "sensor",
-			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")
-	}
-	creds, err := loadScenarioCredentials(os.Getenv("TRAP_SCENARIO_BUNDLE"))
-	if err != nil {
-		_ = runtime.Close()
-		return err
-	}
-	runtime.Credentials = creds
 	lures, err := lureproto.Listen(runtime)
 	if err != nil {
 		_ = runtime.Close()
@@ -376,21 +388,25 @@ func serveAgent(ctx context.Context, cfg config.Config, address string) error {
 func servePublicAI(ctx context.Context, cfg config.Config, address string) error {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	runtime, err := sensor.NewHTTP(runCtx, cfg)
+	runtime, bundle, err := openHTTPSensorWithScenario(runCtx, cfg, "publicai")
 	if err != nil {
 		return err
 	}
-	creds, err := loadScenarioCredentials(os.Getenv("TRAP_SCENARIO_BUNDLE"))
-	if err != nil {
-		_ = runtime.Close()
-		return err
+	publicaiCfg := publicai.DefaultConfig()
+	if bundle != nil {
+		if bundle.Spec.ModelID != "" {
+			publicaiCfg.Model = bundle.Spec.ModelID
+		}
+		if bundle.Spec.ProjectName != "" {
+			publicaiCfg.ServiceName = bundle.Spec.ProjectName
+		}
+	} else if cfg.NarrativeProfile != "" {
+		publicaiCfg.ServiceName = runtime.Persona.Service
 	}
-	runtime.Credentials = creds
-	if cfg.CorrelationKey == "" {
-		slog.Warn("correlation_key_fallback", "component", "publicai",
-			"detail", "TRAP_CORRELATION_KEY is unset; credential chains are per-node and may be incomplete across nodes")
+	if cfg.PublicAILatencyMS > 0 {
+		publicaiCfg.LatencyMedian = time.Duration(cfg.PublicAILatencyMS) * time.Millisecond
 	}
-	adapter, err := publicai.New(runtime, publicai.DefaultConfig())
+	adapter, err := publicai.New(runtime, publicaiCfg)
 	if err != nil {
 		_ = runtime.Close()
 		return err
