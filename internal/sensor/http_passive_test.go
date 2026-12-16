@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 type passiveCountingTransport struct{ calls atomic.Int64 }

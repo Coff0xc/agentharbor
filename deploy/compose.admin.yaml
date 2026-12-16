@@ -1,4 +1,4 @@
-name: agentharbor-admin
+name: sahara-admin
 
 x-admin-runtime: &admin-runtime
   network_mode: host
@@ -15,12 +15,12 @@ x-admin-runtime: &admin-runtime
 services:
   access:
     <<: *admin-runtime
-    image: ${TRAP_ACCESS_IMAGE:-agentharbor:2.10.1}
+    image: ${TRAP_ACCESS_IMAGE:-sahara:2.10.1}
     command: [serve, access, --host, 127.0.0.1, --port, "9082"]
     env_file: ["${TRAP_ACCESS_ENV_FILE:-../access.env}"]
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=8m"]
     healthcheck:
-      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9082/_access/healthz"]
+      test: [CMD, /sahara, health, --url, "http://127.0.0.1:9082/_access/healthz"]
       interval: 10s
       timeout: 3s
       retries: 3

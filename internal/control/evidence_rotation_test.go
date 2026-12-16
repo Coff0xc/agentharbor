@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/insider"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/nodes"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/insider"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/nodes"
+	"github.com/Coff0xc/sahara/internal/sensor"
 	"github.com/google/uuid"
 )
 

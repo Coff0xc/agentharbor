@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Coff0xc/agentharbor/internal/evalcorpus"
+	"github.com/Coff0xc/sahara/internal/evalcorpus"
 )
 
 func main() {

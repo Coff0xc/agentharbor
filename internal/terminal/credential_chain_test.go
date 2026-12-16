@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -24,7 +24,7 @@ func plantedCredentials(key string, expires time.Time) []scenario.Credential {
 }
 
 func TestCredentialClosureNormalUnknownExpiredAndRevoked(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("ab", 32)
+	key := "sk-sahara-" + strings.Repeat("ab", 32)
 	now := time.Now().UTC()
 	creds := plantedCredentials(key, now.Add(time.Hour))
 
@@ -88,8 +88,8 @@ func TestCredentialRefFallsBackOnlyWhenUnset(t *testing.T) {
 }
 
 func TestConcurrentCredentialLoginsStayDistinct(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("cd", 32)
-	other := "sk-ah-" + strings.Repeat("ef", 32)
+	key := "sk-sahara-" + strings.Repeat("cd", 32)
+	other := "sk-sahara-" + strings.Repeat("ef", 32)
 	now := time.Now().UTC()
 	creds := append(plantedCredentials(key, now.Add(time.Hour)), scenario.Credential{
 		ID: "cred-web-2", PlacementID: "place-web", TokenSHA256: scenario.TokenHash(other), ExpiresAt: now.Add(time.Hour),
@@ -137,7 +137,7 @@ func TestSSHLoginWritesPlantedCredentialAndCorrelation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer runtime.Close()
-	key := "sk-ah-" + strings.Repeat("9f", 32)
+	key := "sk-sahara-" + strings.Repeat("9f", 32)
 	runtime.Credentials = plantedCredentials(key, time.Now().UTC().Add(time.Hour))
 	if err := runtime.Synchronize(context.Background()); err != nil {
 		t.Fatal(err)

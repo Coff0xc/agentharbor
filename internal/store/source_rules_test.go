@@ -380,9 +380,9 @@ func TestSourceRulesReopenIsSchema7Compatible(t *testing.T) {
 }
 
 func TestSourceRulesLegacyReleaseRefusesKeyringSchema(t *testing.T) {
-	binary := os.Getenv("AGENTHARBOR_LEGACY_BINARY")
+	binary := os.Getenv("SAHARA_LEGACY_BINARY")
 	if binary == "" {
-		t.Skip("set AGENTHARBOR_LEGACY_BINARY to a schema-7 release executable for rollback verification")
+		t.Skip("set SAHARA_LEGACY_BINARY to a schema-7 release executable for rollback verification")
 	}
 	ctx := context.Background()
 	value := sourceRuleStore(t)

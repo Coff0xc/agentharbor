@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/canonical"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/canonical"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/store"
 
 	"github.com/google/uuid"
 )

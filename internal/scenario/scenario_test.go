@@ -11,7 +11,7 @@ import (
 )
 
 func TestMatchTokenIgnoresExpiredAndUnmatchedSecrets(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("ab", 32)
+	key := syntheticKeyPrefix + strings.Repeat("ab", 32)
 	creds := []Credential{{
 		ID: "cred-1", PlacementID: "place-ssh", TokenSHA256: TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
@@ -48,7 +48,7 @@ func TestGenerateSeparateKeysAndSafeBackup(t *testing.T) {
 				key = strings.TrimPrefix(line, "OPENAI_API_KEY=")
 			}
 		}
-		if len(key) != 70 || TokenHash(key) != b.Credentials[i].TokenSHA256 {
+		if len(key) != len(syntheticKeyPrefix)+64 || TokenHash(key) != b.Credentials[i].TokenSHA256 {
 			t.Fatal("invalid rendered credential")
 		}
 		registryJSON, _ := json.Marshal(b.Credentials)

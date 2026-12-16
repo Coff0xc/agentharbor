@@ -197,12 +197,12 @@ def firewall_problems(doc: dict, public_bridge: str, ai_bridge: str) -> list[str
         bad.append("exactly the input and forward base chains are required")
     for name in ("input", "forward"):
         c = chains.get(name, {})
-        if c.get("family") != "inet" or c.get("table") != "agentharbor_egress" or c.get("hook") != name or c.get("type") != "filter" or c.get("policy") != "accept" or not isinstance(c.get("prio"), int) or c["prio"] >= 0:
+        if c.get("family") != "inet" or c.get("table") != "sahara_egress" or c.get("hook") != name or c.get("type") != "filter" or c.get("policy") != "accept" or not isinstance(c.get("prio"), int) or c["prio"] >= 0:
             bad.append(f"{name}: required inet filter base chain missing or incompatible")
             continue
         rules = [x["rule"] for x in entries if "rule" in x and x["rule"].get("chain") == name]
         try:
-            if any(r.get("family") != "inet" or r.get("table") != "agentharbor_egress" for r in rules):
+            if any(r.get("family") != "inet" or r.get("table") != "sahara_egress" for r in rules):
                 raise ValueError("incorrect rule table")
             parsed = [parse_rule(r) for r in rules]
         except (ValueError, TypeError, KeyError):
@@ -269,7 +269,7 @@ def docker_firewall_order_valid(output: str) -> bool:
         if not separator or name not in ("Requires", "After") or name in properties:
             return False
         properties[name] = set(values.split())
-    required = {"agentharbor-egress.service", "agentharbor-host-firewall.service"}
+    required = {"sahara-egress.service", "sahara-host-firewall.service"}
     return set(properties) == {"Requires", "After"} and all(required <= values for values in properties.values())
 
 
@@ -329,13 +329,13 @@ class Gate:
             self.check(f"bridge-addresses:{bridge}", not net.get("ipv6") and net.get("ipam") == [{"Subnet": subnet, "Gateway": str(ipaddress.ip_network(subnet).network_address + 1)}],
                        "fixed IPv4 subnet/gateway; IPv6 enablement requires a separate reviewed profile")
             self.check(f"no-unexpected-peers:{bridge}", len(net.get("containers") or {}) == peers)
-        fw = json.loads(run(["nft", "-j", "list", "table", "inet", "agentharbor_egress"]))
+        fw = json.loads(run(["nft", "-j", "list", "table", "inet", "sahara_egress"]))
         problems = firewall_problems(fw, self.args.bridge, self.args.ai_bridge)
         self.check("firewall-semantics", not problems, "; ".join(problems))
-        self.check("firewall-service-enabled", run(["systemctl", "is-enabled", "agentharbor-egress.service"]) == "enabled")
-        self.check("firewall-service-active", run(["systemctl", "is-active", "agentharbor-egress.service"]) == "active")
-        self.check("host-firewall-service-enabled", run(["systemctl", "is-enabled", "agentharbor-host-firewall.service"]) == "enabled")
-        self.check("host-firewall-service-active", run(["systemctl", "is-active", "agentharbor-host-firewall.service"]) == "active")
+        self.check("firewall-service-enabled", run(["systemctl", "is-enabled", "sahara-egress.service"]) == "enabled")
+        self.check("firewall-service-active", run(["systemctl", "is-active", "sahara-egress.service"]) == "active")
+        self.check("host-firewall-service-enabled", run(["systemctl", "is-enabled", "sahara-host-firewall.service"]) == "enabled")
+        self.check("host-firewall-service-active", run(["systemctl", "is-active", "sahara-host-firewall.service"]) == "active")
         order = run(["systemctl", "show", "docker.service", "--property=Requires", "--property=After"])
         self.check("docker-firewall-order", docker_firewall_order_valid(order))
         expected_ports = {"control": "9000/tcp", "sensor": "8080/tcp", "terminal": "2222/tcp", "aidecoy": "9083/tcp"}
@@ -408,15 +408,15 @@ class GateTests(unittest.TestCase):
     def firewall(self, split_bridges=False):
         entries = []
         for name in ("input", "forward"):
-            entries.append({"chain": {"family": "inet", "table": "agentharbor_egress", "name": name,
+            entries.append({"chain": {"family": "inet", "table": "sahara_egress", "name": name,
                                       "hook": name, "type": "filter", "policy": "accept", "prio": -10}})
-            groups = ["br-ah-public", "br-ah-ai"] if split_bridges else [["br-ah-public", "br-ah-ai"]]
+            groups = ["br-sah-public", "br-sah-ai"] if split_bridges else [["br-sah-public", "br-sah-ai"]]
             def rule(expr):
-                return {"rule": {"family": "inet", "table": "agentharbor_egress", "chain": name, "expr": expr}}
+                return {"rule": {"family": "inet", "table": "sahara_egress", "chain": name, "expr": expr}}
             for group in groups:
                 entries.append(rule([self.match("iifname", group), self.match("state", ["established", "related"]), {"accept": None}]))
             if name == "forward":
-                entries.append(rule([self.match("iifname", "br-ah-public"), self.match("oifname", "br-ah-public"), {"accept": None}]))
+                entries.append(rule([self.match("iifname", "br-sah-public"), self.match("oifname", "br-sah-public"), {"accept": None}]))
             for group in groups:
                 entries.append(rule([self.match("iifname", group), {"counter": {}}, {"drop": None}]))
         return {"nftables": entries}
@@ -425,13 +425,13 @@ class GateTests(unittest.TestCase):
         self.assertEqual(runtime_problems(self.base()), [])
 
     def test_docker_requires_and_waits_for_both_firewalls(self):
-        valid = "Requires=docker.socket agentharbor-egress.service agentharbor-host-firewall.service\nAfter=network.target agentharbor-host-firewall.service agentharbor-egress.service\n"
+        valid = "Requires=docker.socket sahara-egress.service sahara-host-firewall.service\nAfter=network.target sahara-host-firewall.service sahara-egress.service\n"
         self.assertTrue(docker_firewall_order_valid(valid))
-        for invalid in (valid.replace("agentharbor-host-firewall.service", ""),
+        for invalid in (valid.replace("sahara-host-firewall.service", ""),
                         valid.replace("Requires=", "Wants="),
-                        valid.replace("After=network.target agentharbor-host-firewall.service", "After=network.target"),
-                        valid + "Requires=agentharbor-egress.service\n",
-                        valid.replace("agentharbor-host-firewall.service", "agentharbor-host-firewall.service-extra")):
+                        valid.replace("After=network.target sahara-host-firewall.service", "After=network.target"),
+                        valid + "Requires=sahara-egress.service\n",
+                        valid.replace("sahara-host-firewall.service", "sahara-host-firewall.service-extra")):
             self.assertFalse(docker_firewall_order_valid(invalid))
 
     def test_dns_inheritance_fails(self):
@@ -448,23 +448,23 @@ class GateTests(unittest.TestCase):
         self.assertTrue(dns_denied({"rcode": 2, "answers": 0}))
 
     def test_firewall_requires_both_chains(self):
-        self.assertTrue(firewall_problems({"nftables": []}, "br-ah-public", "br-ah-ai"))
+        self.assertTrue(firewall_problems({"nftables": []}, "br-sah-public", "br-sah-ai"))
 
     def test_firewall_accepts_semantically_equivalent_rules(self):
         for split in (False, True):
-            self.assertEqual(firewall_problems(self.firewall(split), "br-ah-public", "br-ah-ai"), [])
+            self.assertEqual(firewall_problems(self.firewall(split), "br-sah-public", "br-sah-ai"), [])
 
     def test_firewall_rejects_ai_escape_and_cross_bridge(self):
-        for expr in ([self.match("iifname", "br-ah-ai"), {"accept": None}],
-                     [self.match("iifname", "br-ah-public"), self.match("oifname", "br-ah-ai"), {"accept": None}]):
+        for expr in ([self.match("iifname", "br-sah-ai"), {"accept": None}],
+                     [self.match("iifname", "br-sah-public"), self.match("oifname", "br-sah-ai"), {"accept": None}]):
             doc = self.firewall()
-            doc["nftables"].insert(0, {"rule": {"family": "inet", "table": "agentharbor_egress", "chain": "forward", "expr": expr}})
-            self.assertTrue(firewall_problems(doc, "br-ah-public", "br-ah-ai"))
+            doc["nftables"].insert(0, {"rule": {"family": "inet", "table": "sahara_egress", "chain": "forward", "expr": expr}})
+            self.assertTrue(firewall_problems(doc, "br-sah-public", "br-sah-ai"))
 
     def test_firewall_rejects_unknown_expressions(self):
         doc = self.firewall()
         doc["nftables"][1]["rule"]["expr"].insert(0, {"jump": {"target": "unreviewed"}})
-        self.assertTrue(firewall_problems(doc, "br-ah-public", "br-ah-ai"))
+        self.assertTrue(firewall_problems(doc, "br-sah-public", "br-sah-ai"))
 
     def test_readonly_evidence_mount_required(self):
         c = self.base(); c["service"] = "control"
@@ -498,9 +498,9 @@ class GateTests(unittest.TestCase):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project", default="agentharbor-production")
-    parser.add_argument("--bridge", default="br-ah-public")
-    parser.add_argument("--ai-bridge", default="br-ah-ai")
+    parser.add_argument("--project", default="sahara-production")
+    parser.add_argument("--bridge", default="br-sah-public")
+    parser.add_argument("--ai-bridge", default="br-sah-ai")
     parser.add_argument("--python", default="/usr/bin/python3", help="host Python used inside network namespaces")
     parser.add_argument("--egress-ipv4", default="1.1.1.1", help="literal IP of a known live TCP/443 endpoint")
     parser.add_argument("--egress-ipv6", default="2606:4700:4700::1111", help="literal IPv6 of a known live TCP/443 endpoint")

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/sensor"
 )
 
 func TestDeclaredRouteServesDownstreamContentAndRecordsEvent(t *testing.T) {
@@ -35,7 +35,7 @@ func TestDeclaredRouteServesDownstreamContentAndRecordsEvent(t *testing.T) {
 	defer runtime.Close()
 	runtime.ScenarioRoutes = map[string]sensor.ScenarioRoute{
 		"portal.internal": {Role: "portal", Port: 80, Files: map[string]string{
-			"/backups/application.env": "OPENAI_API_KEY=sk-ah-planted\n",
+			"/backups/application.env": "OPENAI_API_KEY=sk-sahara-planted\n",
 		}},
 	}
 	if err := runtime.Synchronize(context.Background()); err != nil {
@@ -45,7 +45,7 @@ func TestDeclaredRouteServesDownstreamContentAndRecordsEvent(t *testing.T) {
 		peer: "203.0.113.60", session: strings.Repeat("a", 64), started: time.Now(), ctx: context.Background()}
 	parsed, _ := url.Parse("http://portal.internal/backups/application.env")
 	result, err := state.fetchScenarioRoute(context.Background(), parsed, runtime.ScenarioRoutes["portal.internal"], model.Method("GET"))
-	if err != nil || !strings.Contains(result.Stdout, "sk-ah-planted") {
+	if err != nil || !strings.Contains(result.Stdout, "sk-sahara-planted") {
 		t.Fatalf("route fetch: %+v %v", result, err)
 	}
 	control.mu.Lock()
@@ -59,7 +59,7 @@ func TestDeclaredRouteServesDownstreamContentAndRecordsEvent(t *testing.T) {
 		if strings.Contains(record.Summary, "route=portal") {
 			found = true
 		}
-		if strings.Contains(record.Summary, "sk-ah-planted") {
+		if strings.Contains(record.Summary, "sk-sahara-planted") {
 			t.Fatal("route content leaked into the event summary")
 		}
 	}

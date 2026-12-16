@@ -12,7 +12,7 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 77
 fi
 
-IMAGE="agentharbor:$VERSION"
+IMAGE="sahara:$VERSION"
 docker build -t "$IMAGE" . | tee "$OUT/build.log"
 DIGEST=$(docker image inspect "$IMAGE" --format '{{.Id}}')
 GO_VERSION=$(go version 2>/dev/null || echo unknown)

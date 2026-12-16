@@ -8,15 +8,15 @@
 
 仅用于 Linux 单机部署。宿主 443、回环 9080、9081 和 9082 必须空闲，原中心须在 `127.0.0.1:9000` 就绪。Caddy、NGINX 和访问门禁使用宿主网络，但不会加入蜜罐 Docker bridge；原蜜罐出站隔离规则继续生效。Caddy/NGINX 镜像固定 digest，配置只读，丢弃默认 capabilities；仅 TLS 容器保留绑定低端口所需的 `NET_BIND_SERVICE`。门禁由同一 Dockerfile 构建，通过 `TRAP_ACCESS_IMAGE` 选择已验证镜像；生产应记录或指定镜像 ID。
 
-将 `compose.admin.yaml`、`Caddyfile.admin` 和 `nginx.admin.conf` 放到 `/opt/agentharbor/deploy`，在 `/opt/agentharbor/admin.env` 设置：
+将 `compose.admin.yaml`、`Caddyfile.admin` 和 `nginx.admin.conf` 放到 `/opt/sahara/deploy`，在 `/opt/sahara/admin.env` 设置：
 
 ```dotenv
 TRAP_ADMIN_HOST=你的公网IPv4地址或DNS名称
-TRAP_ACCESS_IMAGE=agentharbor:2.10.1
+TRAP_ACCESS_IMAGE=sahara:2.10.1
 TRAP_ACCESS_ENV_FILE=../access.env
 ```
 
-构建门禁镜像：`docker build -t agentharbor:2.10.1 .`。它使用 `serve access` 命令，只读取下面三个环境变量，不挂载中心数据库，也不接收内层 Token。在 `/opt/agentharbor/access.env` 单独保存：
+构建门禁镜像：`docker build -t sahara:2.10.1 .`。它使用 `serve access` 命令，只读取下面三个环境变量，不挂载中心数据库，也不接收内层 Token。在 `/opt/sahara/access.env` 单独保存：
 
 ```dotenv
 TRAP_ACCESS_USER=admin
@@ -35,9 +35,9 @@ docker run --rm -it caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d46
 DNS 名称需要正确的 A 记录。按实际使用的地址配置证书和防火墙；未配置可达的 IPv6 入口时，不要给该名称添加 AAAA 记录。示例占位符必须替换为实际地址。
 
 ```sh
-chmod 600 /opt/agentharbor/admin.env /opt/agentharbor/access.env
-docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/compose.admin.yaml config --quiet
-docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/compose.admin.yaml up -d --wait
+chmod 600 /opt/sahara/admin.env /opt/sahara/access.env
+docker compose --env-file /opt/sahara/admin.env -f /opt/sahara/deploy/compose.admin.yaml config --quiet
+docker compose --env-file /opt/sahara/admin.env -f /opt/sahara/deploy/compose.admin.yaml up -d --wait
 ```
 
 在现有防火墙中放行 TCP 443。Caddy 显式使用 Let's Encrypt `shortlived` profile，并通过 443 的 TLS-ALPN-01 自动签发、续期 IP 或 DNS 证书。HTTP-01 和自动 HTTP 跳转关闭，避免占用蜜罐 80。证书签发前 TLS 连接可能失败；不要通过关闭浏览器证书验证绕过它。无需放行 9000、9080、9081、9082 或 Caddy 配置 API，后者已禁用。
@@ -67,11 +67,11 @@ curl --silent --output /dev/null --write-out '%{http_code}\n' https://管理地�
 - 请求正文限制为 1 MiB，设置请求头、正文、上游和空闲超时。现有管理接口的数据格式、认证与错误码保持不变；新增代理可能返回 413、429 或上游不可用错误。
 - NGINX 仅记录状态、字节数、耗时、上游状态及限流状态，不记录来源 IP、URL、请求头或正文。Caddy 错误日志过滤请求对象和响应头；不启用访问日志。
 - 门禁记录成功/失败登录、退出和上游错误类型，不记录账号、密码、Cookie、Token 或来源地址。
-- TLS 状态持久化在 `agentharbor-admin_admin-tls` 卷，包含私钥及 ACME 账号，按密钥资料保护。不要删除该卷进行日常重启，避免丢失续期状态。
+- TLS 状态持久化在 `sahara-admin_admin-tls` 卷，包含私钥及 ACME 账号，按密钥资料保护。不要删除该卷进行日常重启，避免丢失续期状态。
 
 ```sh
-docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/compose.admin.yaml ps
-docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/compose.admin.yaml logs --tail 50
+docker compose --env-file /opt/sahara/admin.env -f /opt/sahara/deploy/compose.admin.yaml ps
+docker compose --env-file /opt/sahara/admin.env -f /opt/sahara/deploy/compose.admin.yaml logs --tail 50
 ```
 
 ## 更新、回退与验证
@@ -79,7 +79,7 @@ docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/
 代理是独立 Compose project，可以单独启停；不需要重建中心或修改数据库。更新前保留三个配置文件、`admin.env`、`access.env` 和 TLS 卷的受控备份，验证配置后只更新管理 project。门禁不可用时请求失败，不回退为直接访问中心。回退时先撤销本入口的 TCP 443 放行，再执行下列命令；原 SSH 隧道入口仍可使用：
 
 ```sh
-docker compose --env-file /opt/agentharbor/admin.env -f /opt/agentharbor/deploy/compose.admin.yaml down
+docker compose --env-file /opt/sahara/admin.env -f /opt/sahara/deploy/compose.admin.yaml down
 ```
 
 上述命令不带 `--volumes`，保留证书和续期状态。需要恢复公网入口时，以备份配置重新启动并验证 TLS 后恢复防火墙规则。

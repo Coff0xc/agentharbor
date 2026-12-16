@@ -45,7 +45,7 @@ def main():
         with os.fdopen(fd, "wb") as stream:
             stream.write(raw)
         public = key.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH)
-        args.key.with_suffix(".pub").write_bytes(public + b" agentharbor-production\n")
+        args.key.with_suffix(".pub").write_bytes(public + b" sahara-production\n")
     public = args.key.with_suffix(".pub").read_text().strip()
     password = getpass.getpass("Root password (hidden, not saved): ")
     client = paramiko.SSHClient()

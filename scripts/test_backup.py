@@ -97,7 +97,7 @@ class BackupTests(unittest.TestCase):
                     verify.application("sha256:" + "a" * 64, self.root, self.root / "private.env", ["ai-verify", "--database", "/restore/ai.db"], 1)
                 arguments = invoke.call_args.args[0]
                 name = arguments[arguments.index("--name") + 1]
-                self.assertTrue(name.startswith("agentharbor-restore-check-"))
+                self.assertTrue(name.startswith("sahara-restore-check-"))
                 self.assertEqual(arguments[arguments.index("--network") + 1], "none")
                 self.assertIn("--env-file", arguments)
                 self.assertEqual(cleanup.call_args.args[0], ["docker", "--host", "unix:///var/run/docker.sock", "rm", "--force", name])

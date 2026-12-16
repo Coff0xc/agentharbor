@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/aidecoy"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
-	"github.com/Coff0xc/agentharbor/internal/terminal"
+	"github.com/Coff0xc/sahara/internal/aidecoy"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/terminal"
 )
 
 func appScenarioSpec(now time.Time, secondSSH bool) scenario.Spec {

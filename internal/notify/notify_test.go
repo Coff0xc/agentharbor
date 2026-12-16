@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/store"
 	"github.com/google/uuid"
 	"io"
 	"net/http"
@@ -58,8 +58,8 @@ func TestSignedPersistentRetryIdempotencyAndRetraction(t *testing.T) {
 		id := r.Header.Get("Idempotency-Key")
 		identities = append(identities, id)
 		bodies = append(bodies, string(raw))
-		expected := "sha256=" + Signature([]byte(strings.Repeat("s", 48)), r.Header.Get("X-AgentHarbor-Timestamp"), id, raw)
-		if !hmac.Equal([]byte(expected), []byte(r.Header.Get("X-AgentHarbor-Signature"))) {
+		expected := "sha256=" + Signature([]byte(strings.Repeat("s", 48)), r.Header.Get("X-Sahara-Timestamp"), id, raw)
+		if !hmac.Equal([]byte(expected), []byte(r.Header.Get("X-Sahara-Signature"))) {
 			t.Error("invalid HMAC")
 		}
 		if calls == 1 {
@@ -272,7 +272,7 @@ func TestRetractionTracksFailureApprovalAndSuccess(t *testing.T) {
 	m, db := fixture(t)
 	failRetraction := true
 	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.Header.Get("X-AgentHarbor-Event-ID"), "retract:") && failRetraction {
+		if strings.HasPrefix(r.Header.Get("X-Sahara-Event-ID"), "retract:") && failRetraction {
 			w.WriteHeader(400)
 			return
 		}

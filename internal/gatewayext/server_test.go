@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/gateway"
+	"github.com/Coff0xc/sahara/internal/gateway"
 
 	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 )
@@ -19,10 +19,10 @@ func TestResponseForClearsRouteCache(t *testing.T) {
 	if !common.GetClearRouteCache() {
 		t.Fatal("ext_proc must clear the cached route or Envoy keeps the pre-decision match")
 	}
-	if got := headerValue(common.GetHeaderMutation(), "x-ah-action"); got != "mirror" {
-		t.Fatalf("x-ah-action=%q", got)
+	if got := headerValue(common.GetHeaderMutation(), "x-sahara-action"); got != "mirror" {
+		t.Fatalf("x-sahara-action=%q", got)
 	}
-	if got := headerValue(common.GetHeaderMutation(), "x-ah-cluster"); got != "" {
+	if got := headerValue(common.GetHeaderMutation(), "x-sahara-cluster"); got != "" {
 		t.Fatalf("mirror must not set a cluster header, got %q", got)
 	}
 }
@@ -30,9 +30,9 @@ func TestResponseForClearsRouteCache(t *testing.T) {
 func TestResponseForDivertPrefixesCluster(t *testing.T) {
 	resp := responseFor(gateway.Verdict{Action: gateway.ActionDivert, Reason: "scanner", Cluster: "hp"})
 	headers := resp.Response.(*extprocv3.ProcessingResponse_RequestHeaders)
-	got := headerValue(headers.RequestHeaders.GetResponse().GetHeaderMutation(), "x-ah-cluster")
+	got := headerValue(headers.RequestHeaders.GetResponse().GetHeaderMutation(), "x-sahara-cluster")
 	if got != "honeypot-hp" {
-		t.Fatalf("x-ah-cluster=%q, want honeypot-hp so cluster_header resolves", got)
+		t.Fatalf("x-sahara-cluster=%q, want honeypot-hp so cluster_header resolves", got)
 	}
 }
 
@@ -72,14 +72,14 @@ func headerValue(m *extprocv3.HeaderMutation, key string) string {
 }
 
 func TestHeaderMutationUsesRawValue(t *testing.T) {
-	set, remove := headerMutation("x-ah-action", "divert", "x-ah-cluster", "")
+	set, remove := headerMutation("x-sahara-action", "divert", "x-sahara-cluster", "")
 	if len(set) != 1 || string(set[0].GetHeader().GetRawValue()) != "divert" {
 		t.Fatalf("set=%v", set)
 	}
 	if set[0].GetHeader().GetValue() != "" {
 		t.Fatal("Value and RawValue cannot both be set")
 	}
-	if strings.Join(remove, ",") != "x-ah-cluster" {
+	if strings.Join(remove, ",") != "x-sahara-cluster" {
 		t.Fatalf("remove=%v", remove)
 	}
 }

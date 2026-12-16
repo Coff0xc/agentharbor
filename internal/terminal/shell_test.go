@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/persona"
+	"github.com/Coff0xc/sahara/internal/persona"
 )
 
 func fixtureShell(t *testing.T) *Shell {

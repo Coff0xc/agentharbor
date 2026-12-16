@@ -24,8 +24,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/store"
 	"github.com/google/uuid"
 )
 
@@ -347,9 +347,9 @@ func (value *Manager) Dispatch(ctx context.Context) error {
 			timestamp := strconv.FormatInt(value.now().Unix(), 10)
 			request.Header.Set("Content-Type", "application/json")
 			request.Header.Set("Idempotency-Key", id)
-			request.Header.Set("X-AgentHarbor-Event-ID", event)
-			request.Header.Set("X-AgentHarbor-Timestamp", timestamp)
-			request.Header.Set("X-AgentHarbor-Signature", "sha256="+Signature(key, timestamp, id, []byte(payload)))
+			request.Header.Set("X-Sahara-Event-ID", event)
+			request.Header.Set("X-Sahara-Timestamp", timestamp)
+			request.Header.Set("X-Sahara-Signature", "sha256="+Signature(key, timestamp, id, []byte(payload)))
 			response, sendErr := value.Client.Do(request)
 			errorClass = "transport"
 			if sendErr == nil {

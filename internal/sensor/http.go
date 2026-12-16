@@ -15,13 +15,13 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/narrative"
-	"github.com/Coff0xc/agentharbor/internal/privacy"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/narrative"
+	"github.com/Coff0xc/sahara/internal/privacy"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 const maxProbeBody = 16 << 10

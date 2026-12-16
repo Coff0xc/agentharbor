@@ -2,18 +2,18 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AgentHarbor · 控制台</title>
+  <title>Sahara · 控制台</title>
   <link rel="stylesheet" href="/assets/style.css"><script src="/assets/app.js" defer></script><script src="/assets/aidecoy.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
   <section id="login" class="login-screen">
-    <div class="login-intro"><div class="brand-mark" aria-hidden="true">⌁</div><p class="wordmark">AgentHarbor</p><h1>蜜罐管理台</h1><p>查看告警、会话和诱饵使用记录。</p></div>
+    <div class="login-intro"><div class="brand-mark" aria-hidden="true">⌁</div><p class="wordmark">Sahara</p><h1>蜜罐管理台</h1><p>查看告警、会话和诱饵使用记录。</p></div>
     <form id="login-form" class="login-form" method="post" action="/" aria-busy="true"><h2>登录</h2><p>使用外层账号与管理令牌。令牌只保存在当前会话。</p><label for="token">管理令牌</label><input id="token" name="token" type="password" required autocomplete="off" minlength="32" placeholder="输入管理员给的令牌" disabled><button type="submit" class="primary" disabled>脚本加载中…</button><p id="login-error" role="alert"></p><small>如果打不开页面，请联系管理员检查网络或改用内网地址。</small><noscript><p>需要启用 JavaScript 才能连接控制台。</p></noscript></form>
   </section>
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="AgentHarbor 首页"><span class="brand-symbol" aria-hidden="true">⌁</span><span>AgentHarbor<small>蜜罐管理台</small></span></a>
+      <a class="brand" href="/" aria-label="Sahara 首页"><span class="brand-symbol" aria-hidden="true">⌁</span><span>Sahara<small>蜜罐管理台</small></span></a>
       <nav aria-label="主导航">
         <p class="sidebar-caption">监测</p>
         <button type="button" data-tab="overview" class="nav-button active" aria-current="page" aria-controls="overview-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>总览</span></button>
@@ -167,7 +167,7 @@
         </section>
       </section>
       <section id="audit-panel" class="tab-panel" hidden><section class="panel"><div class="section-heading"><div><h2>谁做了哪些管理操作</h2><p>策略修改、自动回退与事件导出记录，最近 100 条。</p></div><span id="audit-state" class="badge"></span></div><div class="table-scroll"><table><thead><tr><th>序号</th><th>时间</th><th>操作</th><th>详情</th></tr></thead><tbody id="audit-rows"></tbody></table></div><p class="muted">HMAC 链检查记录完整性；识别尾部截断需在外部系统保存检查点。</p></section></section>
-      <footer>AgentHarbor <span>仅显示已采集数据；来源匿名关联；时间按浏览器时区显示</span></footer>
+      <footer>Sahara <span>仅显示已采集数据；来源匿名关联；时间按浏览器时区显示</span></footer>
     </main>
   </div>
 </body>

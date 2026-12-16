@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.12, <3.15"
 
 [[package]]
-name = "agentharbor"
+name = "sahara"
 version = "1.2.0"
 source = { editable = "." }
 dependencies = [

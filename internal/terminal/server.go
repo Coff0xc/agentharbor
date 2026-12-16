@@ -13,12 +13,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/privacy"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/privacy"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/ssh"

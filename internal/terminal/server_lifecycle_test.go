@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/sensor"
 )
 
 type lifecycleListener struct {

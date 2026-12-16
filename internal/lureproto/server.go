@@ -16,10 +16,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/privacy"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/privacy"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
 )
 
 const (

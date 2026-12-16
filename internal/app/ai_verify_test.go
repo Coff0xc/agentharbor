@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/aidecoy"
-	"github.com/Coff0xc/agentharbor/internal/decoyjournal"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/aidecoy"
+	"github.com/Coff0xc/sahara/internal/decoyjournal"
+	"github.com/Coff0xc/sahara/internal/fernet"
 	"github.com/google/uuid"
 )
 

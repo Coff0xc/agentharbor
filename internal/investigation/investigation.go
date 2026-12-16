@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/engine"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/nodes"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/engine"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/nodes"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 var ErrNotFound = errors.New("record not found")
@@ -315,7 +315,7 @@ func (value *Investigation) Report(ctx context.Context, sessionID string, after 
 				"event_ids": indicators[host], "status": "unverified", "resolution": "not-performed"})
 		}
 		payload := map[string]any{
-			"format": "agentharbor-investigation-v1", "exported_at": model.Epoch(time.Now()),
+			"format": "sahara-investigation-v1", "exported_at": model.Epoch(time.Now()),
 			"session": sessionMap(session), "analysis": analysis, "events": items,
 			"indicators": indicatorItems,
 			"page": map[string]any{"after": after, "through": snapshot, "next_seq": nextSeq,

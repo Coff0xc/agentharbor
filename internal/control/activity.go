@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 func (value *Server) activityGroups(writer http.ResponseWriter, request *http.Request) {

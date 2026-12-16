@@ -15,15 +15,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/engine"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/publicai"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/engine"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/publicai"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/store"
 
 	"github.com/google/uuid"
 )
@@ -168,7 +168,7 @@ func run() error {
 	// the cross-node chain.
 	keys := map[string]string{}
 	for index, placement := range spec(1).Placements {
-		keys[placement.ID] = "sk-ah-" + strings.Repeat(fmt.Sprintf("%02x", 0x30+index), 32)
+		keys[placement.ID] = "sk-sahara-" + strings.Repeat(fmt.Sprintf("%02x", 0x30+index), 32)
 	}
 	creds := func(placementIDs ...string) []scenario.Credential {
 		out := []scenario.Credential{}
@@ -260,7 +260,7 @@ func run() error {
 	}
 
 	// Adversarial 2: a forged key never joins the real chain.
-	if forged, matched := scenario.MatchToken(creds("portal-backup"), []byte("sk-ah-forged"), time.Now().UTC()); matched || forged.ID != "" {
+	if forged, matched := scenario.MatchToken(creds("portal-backup"), []byte("sk-sahara-forged"), time.Now().UTC()); matched || forged.ID != "" {
 		fail("forged_key_not_matched", forged)
 	} else {
 		ok("forged_key_not_matched", "no match")
@@ -270,7 +270,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	newKey := "sk-ah-" + strings.Repeat("71", 32)
+	newKey := "sk-sahara-" + strings.Repeat("71", 32)
 	rotated := []scenario.Credential{{ID: "cred-portal-backup", PlacementID: "portal-backup",
 		TokenSHA256: scenario.TokenHash(newKey), ExpiresAt: time.Now().UTC().Add(time.Hour)}}
 	if _, matched := scenario.MatchToken(rotated, []byte(keys["portal-backup"]), time.Now().UTC()); matched {

@@ -1,12 +1,12 @@
 VERSION ?= 2.10.1
-IMAGE   ?= agentharbor:$(VERSION)
+IMAGE   ?= sahara:$(VERSION)
 GO      ?= go
-PKG     ?= ./cmd/agentharbor
+PKG     ?= ./cmd/sahara
 
 .PHONY: build test race vet fmt fmt-check tidy vuln ci image clean
 
 build:
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags='-s -w -buildid=' -o dist/agentharbor $(PKG)
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags='-s -w -buildid=' -o dist/sahara $(PKG)
 
 test:
 	$(GO) test ./...

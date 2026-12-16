@@ -1,0 +1,15 @@
+[Unit]
+Description=Sahara local production health status
+After=docker.service sahara-egress.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/sahara/deploy/check-production.py
+TimeoutStartSec=180
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal

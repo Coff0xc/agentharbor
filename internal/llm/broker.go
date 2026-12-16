@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 var unsafeNarrative = regexp.MustCompile(`(?i)https?://|[` + "`" + `<>]|\$\(|\b(?:curl|wget|sudo|password|api.key|token)\b|[\x00-\x1f]`)

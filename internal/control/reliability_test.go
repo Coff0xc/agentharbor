@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/model"
 
 	"github.com/google/uuid"
 )
@@ -52,10 +52,10 @@ func TestLifecycleSaturationRetainsEvidenceAndRecoversWithoutStarvingOrdinaryEve
 	}
 	metrics := fixture.request(t, http.MethodGet, "/metrics", fixture.admin, nil)
 	for _, expected := range []string{
-		"agentharbor_ssh_lifecycle_capacity 3\n", "agentharbor_ssh_lifecycle_retained 3\n", "agentharbor_ssh_lifecycle_remaining 0\n",
-		"agentharbor_node_ssh_lifecycle_capacity{node=\"edge-01\"} 3\n",
-		"agentharbor_node_ssh_lifecycle_retained{node=\"edge-01\"} 3\n",
-		"agentharbor_node_ssh_lifecycle_remaining{node=\"edge-01\"} 0\n",
+		"sahara_ssh_lifecycle_capacity 3\n", "sahara_ssh_lifecycle_retained 3\n", "sahara_ssh_lifecycle_remaining 0\n",
+		"sahara_node_ssh_lifecycle_capacity{node=\"edge-01\"} 3\n",
+		"sahara_node_ssh_lifecycle_retained{node=\"edge-01\"} 3\n",
+		"sahara_node_ssh_lifecycle_remaining{node=\"edge-01\"} 0\n",
 	} {
 		if metrics.Code != 200 || !strings.Contains(metrics.Body.String(), expected) {
 			t.Fatalf("missing diagnostic %q: %d %s", expected, metrics.Code, metrics.Body.String())
@@ -122,7 +122,7 @@ func TestLifecycleGlobalCapacityIsIndependentOfOrdinaryCapacityAndNodeLimit(t *t
 		t.Fatalf("global capacity not enforced: %d retry=%q", response.Code, response.Header().Get("Retry-After"))
 	}
 	metrics := fixture.request(t, http.MethodGet, "/metrics", fixture.admin, nil)
-	if metrics.Code != 200 || !strings.Contains(metrics.Body.String(), "agentharbor_node_ssh_lifecycle_remaining{node=\"edge-02\"} 0\n") {
+	if metrics.Code != 200 || !strings.Contains(metrics.Body.String(), "sahara_node_ssh_lifecycle_remaining{node=\"edge-02\"} 0\n") {
 		t.Fatalf("node headroom ignored global saturation: %d %s", metrics.Code, metrics.Body.String())
 	}
 }

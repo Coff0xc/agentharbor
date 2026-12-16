@@ -1,0 +1,12 @@
+[Unit]
+Description=Sahara guest evidence agent
+After=network.target rsyslog.service ssh.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/sahara-guest /etc/sahara-guest.json
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

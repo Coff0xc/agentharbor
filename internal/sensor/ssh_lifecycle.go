@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/canonical"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/canonical"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
 )
 
 // QueueSSHLifecycle only persists locally. Network delivery remains in the durable outbox loop.

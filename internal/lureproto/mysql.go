@@ -7,7 +7,7 @@ import (
 	"io"
 	"net"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func serveMySQL(ctx context.Context, server *Server, conn net.Conn, peer string) {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/model"
 
 	"github.com/google/uuid"
 )

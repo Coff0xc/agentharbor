@@ -405,9 +405,9 @@ class SyntheticTests(unittest.TestCase):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("/opt/agentharbor"))
-    parser.add_argument("--project", default="agentharbor-production")
-    parser.add_argument("--admin-project", default="agentharbor-admin")
+    parser.add_argument("--root", type=Path, default=Path("/opt/sahara"))
+    parser.add_argument("--project", default="sahara-production")
+    parser.add_argument("--admin-project", default="sahara-admin")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:

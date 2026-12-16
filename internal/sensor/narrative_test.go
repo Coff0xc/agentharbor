@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/narrative"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/narrative"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func testNarrativeBundle(t *testing.T) *scenario.Bundle {
@@ -124,7 +124,7 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 		"User-Agent": ua,
 		roleHeader:   "staff",
 	})
-	if staffResp.Code != http.StatusOK || !strings.Contains(staffResp.Body.String(), "sk-ah-") {
+	if staffResp.Code != http.StatusOK || !strings.Contains(staffResp.Body.String(), "sk-sahara-") {
 		t.Fatalf("expected staff notice with planted key, got %d %s", staffResp.Code, staffResp.Body.String())
 	}
 
@@ -162,7 +162,7 @@ func TestNarrativeSensorProgressionRedactsPasswordsAndPreservesStandardRoutes(t 
 		t.Fatalf("expected valid synthetic key in runbook, got %q", runbook.AIReconciliation.APIKey)
 	}
 
-	// Existing AgentHarbor diagnostics/canary route must still work.
+	// Existing Sahara diagnostics/canary route must still work.
 	diagResp := performRequest(fixture.runtime, http.MethodGet, fixture.runtime.Persona.SupportPath, nil, peer, headers)
 	if diagResp.Code != http.StatusOK || !strings.Contains(diagResp.Body.String(), "diagnostic_check") {
 		t.Fatalf("expected standard diagnostics challenge, got %d %s", diagResp.Code, diagResp.Body.String())
@@ -277,7 +277,7 @@ func TestNarrativeHotReloadsFromControlPolicy(t *testing.T) {
 	staffResp := performRequest(fixture.runtime, http.MethodGet, "/api/v2/announcements?audience=staff", nil, peer, map[string]string{
 		pack.RoleHeader(): "staff",
 	})
-	if staffResp.Code != http.StatusOK || !strings.Contains(staffResp.Body.String(), "sk-ah-") {
+	if staffResp.Code != http.StatusOK || !strings.Contains(staffResp.Body.String(), "sk-sahara-") {
 		t.Fatalf("expected hot-enabled narrative to serve bundle key, got %d %s", staffResp.Code, staffResp.Body.String())
 	}
 	if fixture.runtime.Persona.Hostname != origHostname {

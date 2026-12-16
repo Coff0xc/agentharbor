@@ -27,7 +27,7 @@ def application(image: str, workspace: Path, env_file: Path, args: list[str], ti
     # Docker receives the env FILE path, never values as arguments. Capture
     # output; only the fixed outbox count summary is parsed into the report.
     require("," not in str(workspace), "invalid_docker_mount_path")
-    name = "agentharbor-restore-check-" + uuid.uuid4().hex
+    name = "sahara-restore-check-" + uuid.uuid4().hex
     additional_env = ["--env-file", str(keyring_env)] if keyring_env else []
     try:
         return command(["docker", "run", "--name", name, "--rm", "--pull", "never", "--network", "none",
@@ -35,7 +35,7 @@ def application(image: str, workspace: Path, env_file: Path, args: list[str], ti
              "--security-opt", "no-new-privileges:true", "--pids-limit", "128",
              "--memory", "512m", "--cpus", "1", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=16m",
              "--mount", "type=bind,source=" + str(workspace) + ",destination=/restore",
-             *additional_env, "--env-file", str(env_file), "--entrypoint", "/agentharbor", image, *args], timeout=timeout)
+             *additional_env, "--env-file", str(env_file), "--entrypoint", "/sahara", image, *args], timeout=timeout)
     except Exception:
         # Killing the docker client on timeout does not stop its container.
         # Target only this invocation's random name; never enumerate or prune.

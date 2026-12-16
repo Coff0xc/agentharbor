@@ -6,11 +6,11 @@ from uuid import uuid4
 import pytest
 from conftest import observation
 
-from agentharbor.cli import restore
-from agentharbor.delivery import Outbox, QueueFull
-from agentharbor.engine import CapacityError
-from agentharbor.persona import Persona
-from agentharbor.privacy import http_intent, ssh_intent
+from sahara.cli import restore
+from sahara.delivery import Outbox, QueueFull
+from sahara.engine import CapacityError
+from sahara.persona import Persona
+from sahara.privacy import http_intent, ssh_intent
 
 
 def adaptive(store, **kwargs):
@@ -114,7 +114,7 @@ def test_retention_backup_restore(engine, store, tmp_path):
         store.backup(backup)
     restored = tmp_path / "recovered.db"
     restore(backup, restored)
-    from agentharbor.store import Store
+    from sahara.store import Store
 
     recovered = Store(restored, "d" * 48)
     assert recovered.session(reply.session_id)["steps"] == 1

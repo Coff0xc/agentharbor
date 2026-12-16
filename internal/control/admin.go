@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/investigation"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/nodes"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/investigation"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/nodes"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 func (value *Server) overview(writer http.ResponseWriter, request *http.Request) {
@@ -427,7 +427,7 @@ func (value *Server) exportEvents(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 	writer.Header().Set("Content-Type", "application/x-ndjson")
-	writer.Header().Set("Content-Disposition", "attachment; filename=\"agentharbor-events.jsonl\"")
+	writer.Header().Set("Content-Disposition", "attachment; filename=\"sahara-events.jsonl\"")
 	writer.WriteHeader(http.StatusOK)
 	encoder := json.NewEncoder(writer)
 	for _, row := range rows {

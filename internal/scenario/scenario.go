@@ -322,7 +322,7 @@ func Generate(s Spec, now time.Time) (*Bundle, error) {
 		if _, err := rand.Read(secret[:]); err != nil {
 			return nil, errors.New("credential generation failed")
 		}
-		key := "sk-ah-" + hex.EncodeToString(secret[:])
+		key := syntheticKeyPrefix + hex.EncodeToString(secret[:])
 		var idBytes [16]byte
 		if _, err := rand.Read(idBytes[:]); err != nil {
 			return nil, errors.New("credential identity generation failed")

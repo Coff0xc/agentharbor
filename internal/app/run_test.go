@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/model"
 )
 
 func TestInitCreatesRestrictedSingleUseConfigurationWithoutPrintingSecrets(t *testing.T) {
@@ -72,7 +72,7 @@ func TestVerifyReportDetectsTampering(t *testing.T) {
 	t.Setenv("TRAP_PRIVACY_KEY", strings.Repeat("d", 48))
 	t.Setenv("TRAP_AUDIT_KEY", auditKey)
 	report, err := evidence.SignReport([]byte(auditKey), map[string]any{
-		"format": "agentharbor-investigation-v1", "session": map[string]any{"id": "test"},
+		"format": "sahara-investigation-v1", "session": map[string]any{"id": "test"},
 		"steps": 3, "observed_at": 1795500000.125,
 	})
 	if err != nil {

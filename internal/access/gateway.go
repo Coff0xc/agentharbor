@@ -21,15 +21,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/delivery"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 const (
-	sessionCookie = "__Host-ah_access"
-	csrfCookie    = "__Host-ah_csrf"
+	sessionCookie = "__Host-sahara_access"
+	csrfCookie    = "__Host-sahara_csrf"
 	idleLifetime  = 30 * time.Minute
 	maxLifetime   = 8 * time.Hour
 	maxSessions   = 128

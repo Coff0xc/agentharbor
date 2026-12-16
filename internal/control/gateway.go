@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/gateway"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/gateway"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 type gatewayRuleInput struct {

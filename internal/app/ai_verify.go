@@ -8,7 +8,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/Coff0xc/agentharbor/internal/decoyjournal"
+	"github.com/Coff0xc/sahara/internal/decoyjournal"
 )
 
 func runAIVerify(ctx context.Context, args []string, stdout, stderr io.Writer) error {

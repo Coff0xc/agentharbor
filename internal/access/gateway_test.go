@@ -138,7 +138,7 @@ func TestEntryPagesKeepNeutralContentAndFormContracts(t *testing.T) {
 			t.Fatalf("entry page %s returned %d", target, response.Code)
 		}
 		content := response.Body.String()
-		for _, forbidden := range []string{"AgentHarbor", "蜜罐", "TRAP_", "/api/v1/", "管理工作台", "受保护的"} {
+		for _, forbidden := range []string{"Sahara", "蜜罐", "TRAP_", "/api/v1/", "管理工作台", "受保护的"} {
 			if strings.Contains(content, forbidden) {
 				t.Fatalf("anonymous entry disclosed %q", forbidden)
 			}

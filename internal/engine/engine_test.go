@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/store"
 	"github.com/google/uuid"
 )
 

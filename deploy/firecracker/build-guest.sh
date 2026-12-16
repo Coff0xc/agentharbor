@@ -4,7 +4,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-DEST=${DEST:-/opt/ah-staging/fc}
+DEST=${DEST:-/opt/sahara-staging/fc}
 ROOTFS=$DEST/rootfs
 IMAGE=$DEST/path-c.ext4
 KERNEL=$DEST/vmlinux
@@ -21,22 +21,22 @@ need python3
 mkdir -p "$DEST/bin" "$DEST/out"
 
 build_tools() {
-  if [[ -x $HERE/bin/ah-hivm && -x $HERE/bin/ah-guest ]]; then
-    cp "$HERE/bin/ah-hivm" "$HERE/bin/ah-guest" "$DEST/bin/"
+  if [[ -x $HERE/bin/sahara-hivm && -x $HERE/bin/sahara-guest ]]; then
+    cp "$HERE/bin/sahara-hivm" "$HERE/bin/sahara-guest" "$DEST/bin/"
     return
   fi
-  if [[ -x $DEST/bin/ah-hivm && -x $DEST/bin/ah-guest ]]; then
+  if [[ -x $DEST/bin/sahara-hivm && -x $DEST/bin/sahara-guest ]]; then
     return
   fi
   if command -v go >/dev/null; then
-    (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$DEST/bin/ah-hivm" ./cmd/ah-hivm)
-    (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$DEST/bin/ah-guest" ./cmd/ah-guest)
+    (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$DEST/bin/sahara-hivm" ./cmd/sahara-hivm)
+    (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$DEST/bin/sahara-guest" ./cmd/sahara-guest)
     return
   fi
   docker run --rm -v "$REPO":/src -w /src golang:1.23 \
-    sh -c "CGO_ENABLED=0 go build -o /src/dist/ah-hivm ./cmd/ah-hivm && CGO_ENABLED=0 go build -o /src/dist/ah-guest ./cmd/ah-guest"
+    sh -c "CGO_ENABLED=0 go build -o /src/dist/sahara-hivm ./cmd/sahara-hivm && CGO_ENABLED=0 go build -o /src/dist/sahara-guest ./cmd/sahara-guest"
   mkdir -p "$REPO/dist"
-  cp "$REPO/dist/ah-hivm" "$REPO/dist/ah-guest" "$DEST/bin/"
+  cp "$REPO/dist/sahara-hivm" "$REPO/dist/sahara-guest" "$DEST/bin/"
 }
 
 fetch_kernel() {
@@ -92,8 +92,8 @@ chroot_prep() {
   rsync -a "$HERE/guest/" "$ROOTFS/"
   ln -sfn /etc/nginx/sites-available/orchard "$ROOTFS/etc/nginx/sites-enabled/orchard"
   rm -f "$ROOTFS/etc/nginx/sites-enabled/default"
-  cp "$DEST/bin/ah-guest" "$ROOTFS/usr/local/sbin/ah-guest"
-  chmod 755 "$ROOTFS/usr/local/sbin/ah-guest"
+  cp "$DEST/bin/sahara-guest" "$ROOTFS/usr/local/sbin/sahara-guest"
+  chmod 755 "$ROOTFS/usr/local/sbin/sahara-guest"
   chroot "$ROOTFS" ssh-keygen -A
   chroot "$ROOTFS" /bin/bash -s <<'INNER'
 set -e
@@ -104,16 +104,16 @@ passwd -l root
 passwd -l ubuntu
 echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy
 chmod 440 /etc/sudoers.d/deploy
-systemctl enable ssh nginx rsyslog orchard-app orchard-cms ah-guest postgresql || true
+systemctl enable ssh nginx rsyslog orchard-app orchard-cms sahara-guest postgresql || true
 systemctl disable serial-getty@ttyS0 || true
 INNER
 }
 
 scatter_creds() {
   if [[ ! -f $DEST/bundle.json ]]; then
-    "$DEST/bin/ah-hivm" generate -out "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json"
+    "$DEST/bin/sahara-hivm" generate -out "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json"
   fi
-  "$DEST/bin/ah-hivm" scatter -bundle "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json" -root "$ROOTFS"
+  "$DEST/bin/sahara-hivm" scatter -bundle "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json" -root "$ROOTFS"
   python3 - <<PY
 import json, pathlib
 secrets=json.loads(pathlib.Path("$DEST/guest-secrets.json").read_text())
@@ -136,7 +136,7 @@ if command -v pg_ctlcluster >/dev/null; then
 fi
 INNER
   # restore git insteadOf after git init (git init may have rewritten config)
-  "$DEST/bin/ah-hivm" scatter -bundle "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json" -root "$ROOTFS"
+  "$DEST/bin/sahara-hivm" scatter -bundle "$DEST/bundle.json" -secrets "$DEST/guest-secrets.json" -root "$ROOTFS"
   echo > "$ROOTFS/etc/resolv.conf"
 }
 

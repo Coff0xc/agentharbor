@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/aidecoy"
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/decoyjournal"
-	"github.com/Coff0xc/agentharbor/internal/httpserver"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
-	"github.com/Coff0xc/agentharbor/internal/terminal"
+	"github.com/Coff0xc/sahara/internal/aidecoy"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/decoyjournal"
+	"github.com/Coff0xc/sahara/internal/httpserver"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/terminal"
 )
 
 func runScenario(args []string, stdout, stderr io.Writer) error {

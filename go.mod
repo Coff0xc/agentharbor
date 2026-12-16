@@ -1,4 +1,4 @@
-module github.com/Coff0xc/agentharbor
+module github.com/Coff0xc/sahara
 
 go 1.27.4
 

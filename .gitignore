@@ -48,10 +48,10 @@ dist/
 deploy/firecracker/bin/
 deploy/firecracker/*.ext4
 coverage.out
-/agentharbor
-/agentharbor.exe
-/ah-gateway
-/ah-gateway.exe
+/sahara
+/sahara.exe
+/sahara-gateway
+/sahara-gateway.exe
 *.exe
 
 # IDE / OS

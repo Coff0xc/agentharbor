@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/fernet"
 	"github.com/google/uuid"
 )
 

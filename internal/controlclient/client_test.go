@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
+	"github.com/Coff0xc/sahara/internal/config"
 )
 
 func TestRetryAfterParsingIsBounded(t *testing.T) {

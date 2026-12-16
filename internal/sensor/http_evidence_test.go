@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/evidence"
 )
 
 func TestHTTPEscapedPathPreservesEvidenceAndDelivery(t *testing.T) {

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/narrative"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/narrative"
 )
 
 var (

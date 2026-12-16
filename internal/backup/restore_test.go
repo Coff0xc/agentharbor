@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 func TestRestoreValidatesAuditAndRequiresEmptyDestination(t *testing.T) {

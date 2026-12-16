@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 func TestProviderEnvelopeBudgetAndRestart(t *testing.T) {

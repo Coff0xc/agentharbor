@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from agentharbor.llm import ModelBroker
+from sahara.llm import ModelBroker
 
 
 async def test_model_budget_survives_broker_restart_and_excludes_observations(settings, store):

@@ -17,11 +17,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from agentharbor.control import create_control
-from agentharbor.delivery import Outbox
-from agentharbor.evidence import TerminalCapture, capture, verify_report
-from agentharbor.models import Observation
-from agentharbor.store import Store
+from sahara.control import create_control
+from sahara.delivery import Outbox
+from sahara.evidence import TerminalCapture, capture, verify_report
+from sahara.models import Observation
+from sahara.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,10 +29,10 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture(scope="module")
 def go_binary(tmp_path_factory):
     target = tmp_path_factory.mktemp("go-release") / (
-        "agentharbor.exe" if os.name == "nt" else "agentharbor"
+        "sahara.exe" if os.name == "nt" else "sahara"
     )
     subprocess.run(  # noqa: S603 - repository-owned build target.
-        [shutil.which("go"), "build", "-o", str(target), "./cmd/agentharbor"],
+        [shutil.which("go"), "build", "-o", str(target), "./cmd/sahara"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -256,7 +256,7 @@ def test_go_terminal_delivers_python_outbox_to_python_center(
             [
                 str(Path(os.sys.executable)),
                 "-m",
-                "agentharbor",
+                "sahara",
                 "serve",
                 "control",
                 "--host",

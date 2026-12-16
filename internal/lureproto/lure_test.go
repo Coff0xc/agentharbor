@@ -15,17 +15,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/engine"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/engine"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 func TestSMTPPlainAndFTPPassMatchPlantedHashes(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("cd", 32)
+	key := "sk-sahara-" + strings.Repeat("cd", 32)
 	creds := []scenario.Credential{{
 		ID: "cred-lure-1", PlacementID: "place-ops", TokenSHA256: scenario.TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
@@ -44,7 +44,7 @@ func TestSMTPPlainAndFTPPassMatchPlantedHashes(t *testing.T) {
 
 func TestLureProtocolsMatchPlantedCredentials(t *testing.T) {
 	runtime, database := lureRuntime(t)
-	key := "sk-ah-" + strings.Repeat("cd", 32)
+	key := "sk-sahara-" + strings.Repeat("cd", 32)
 	runtime.Credentials = []scenario.Credential{{
 		ID: "cred-lure-1", PlacementID: "place-ops", TokenSHA256: scenario.TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),

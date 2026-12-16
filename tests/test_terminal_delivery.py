@@ -5,8 +5,8 @@ import httpx
 import pytest
 from cryptography.fernet import Fernet
 
-from agentharbor.evidence import TerminalCapture, open_evidence
-from agentharbor.terminal import TerminalRuntime
+from sahara.evidence import TerminalCapture, open_evidence
+from sahara.terminal import TerminalRuntime
 
 
 def test_one_ssh_event_produces_one_durable_observation(settings):
@@ -66,8 +66,8 @@ def test_one_ssh_event_produces_one_durable_observation(settings):
 def test_recording_envelope_bounds_and_legacy_evidence_remain_readable():
     from uuid import uuid4
 
-    from agentharbor.evidence import capture
-    from agentharbor.models import Observation
+    from sahara.evidence import capture
+    from sahara.models import Observation
 
     key = Fernet.generate_key().decode()
     event_id = uuid4()

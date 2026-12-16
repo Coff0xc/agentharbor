@@ -56,18 +56,18 @@ var bootstrap = template.Must(template.New("envoy").Parse(`static_resources:
                 function envoy_on_request(request_handle)
                   local headers = request_handle:headers()
                   -- Strip any client-supplied decision headers first.
-                  headers:remove("x-ah-source")
-                  headers:remove("x-ah-action")
-                  headers:remove("x-ah-cluster")
-                  headers:remove("x-ah-reason")
-                  headers:remove("x-ah-sticky")
-                  headers:remove("x-ah-real")
+                  headers:remove("x-sahara-source")
+                  headers:remove("x-sahara-action")
+                  headers:remove("x-sahara-cluster")
+                  headers:remove("x-sahara-reason")
+                  headers:remove("x-sahara-sticky")
+                  headers:remove("x-sahara-real")
                   local ok, err = pcall(function()
                     local src = request_handle:streamInfo():downstreamDirectRemoteAddress()
-                    if src then headers:add("x-ah-source", string.gsub(tostring(src), ":[0-9]+$", "")) end
+                    if src then headers:add("x-sahara-source", string.gsub(tostring(src), ":[0-9]+$", "")) end
                   end)
                   if not ok then request_handle:logErr("gateway lua: " .. tostring(err)) end
-                  headers:add("x-ah-real", "{{ .RealName }}")
+                  headers:add("x-sahara-real", "{{ .RealName }}")
                 end
           - name: envoy.filters.http.ext_proc
             typed_config:
@@ -88,7 +88,7 @@ var bootstrap = template.Must(template.New("envoy").Parse(`static_resources:
               metadata_options:
                 forwarding_namespaces:
                   untyped:
-                  - agentharbor.gateway
+                  - sahara.gateway
           - name: envoy.filters.http.router
             typed_config:
               "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
@@ -246,7 +246,7 @@ func (cfg Config) Render() (string, error) {
 // clear_route_cache; these matches then run against the headers it set.
 // Each match uses a single headers: list — a second headers: key in YAML
 // overwrites the first, which previously made the mirror route match every
-// request the Lua filter tagged with x-ah-real.
+// request the Lua filter tagged with x-sahara-real.
 func (cfg Config) Routes() (string, error) {
 	if cfg.DefaultCluster == "" {
 		return "", fmt.Errorf("default cluster is required")
@@ -266,10 +266,10 @@ func (cfg Config) Routes() (string, error) {
 	routes.WriteString(`    - match:
         prefix: /
         headers:
-        - name: x-ah-action
+        - name: x-sahara-action
           string_match: { exact: divert }
       route:
-        cluster_header: x-ah-cluster
+        cluster_header: x-sahara-cluster
         timeout: 15s
 `)
 	// Mirrored traffic goes to the real cluster and copies to the honeypot.
@@ -277,9 +277,9 @@ func (cfg Config) Routes() (string, error) {
 		routes.WriteString(fmt.Sprintf(`    - match:
         prefix: /
         headers:
-        - name: x-ah-action
+        - name: x-sahara-action
           string_match: { exact: mirror }
-        - name: x-ah-real
+        - name: x-sahara-real
           string_match: { exact: %s }
       route:
         cluster: real-%s
@@ -296,9 +296,9 @@ func (cfg Config) Routes() (string, error) {
 		routes.WriteString(fmt.Sprintf(`    - match:
         prefix: /
         headers:
-        - name: x-ah-action
+        - name: x-sahara-action
           string_match: { exact: pass }
-        - name: x-ah-real
+        - name: x-sahara-real
           string_match: { exact: %s }
       route:
         cluster: real-%s

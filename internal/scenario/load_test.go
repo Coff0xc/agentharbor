@@ -26,7 +26,7 @@ func TestLoadGatewayAndBundle(t *testing.T) {
 	if err := os.WriteFile(gatewayPath, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Contains(data, []byte("sk-ah-")) || bytes.Contains(data, []byte("artifacts")) {
+	if bytes.Contains(data, []byte("sk-sahara-")) || bytes.Contains(data, []byte("artifacts")) {
 		t.Fatal("gateway contains plaintext artifact")
 	}
 	if _, err := LoadBundle(bundlePath); err != nil {

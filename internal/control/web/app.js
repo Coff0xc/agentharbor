@@ -89,7 +89,7 @@ async function openTab(tab) {
   const title = workspaceTitles[tab];
   $("page-title").textContent = title; $("crumb").textContent = title; $("notice").hidden = true;
   $("page-description").textContent = workspaceDescriptions[tab];
-  document.title = `AgentHarbor · ${title}`;
+  document.title = `Sahara · ${title}`;
   try { if (tab === "sources") { await loadSourceRules(); return; } if (["policy", "sessions", "nodes", "agents", "operations"].includes(tab)) await loadNodes(); if (tab === "operations") {await loadOperations();return;} if (tab === "nodes") return; if (tab === "agents") { await loadAgentWorkspace(); return; } if (tab === "alerts") { await loadAlerts(); return; } if (tab === "policy") await loadPolicy(); else if (tab === "audit") await loadAudit(); else await refresh(); }
   catch (error) { notify(error.message, true); }
 }
@@ -424,7 +424,7 @@ async function refresh() {
 $("refresh").addEventListener("click", async () => { if (state.tab === "sources") await loadSourceRules().catch((e)=>notify(e.message,true)); else if (state.tab === "operations") await loadOperations().catch((e)=>notify(e.message,true)); else if (state.tab === "nodes") await loadNodes().catch((e) => notify(e.message, true)); else if (state.tab === "alerts") await loadAlerts().catch((e) => notify(e.message, true)); else if (state.tab === "policy") await loadPolicy().catch((e) => notify(e.message, true)); else if (state.tab === "audit") await loadAudit().catch((e) => notify(e.message, true)); else if (state.tab === "agents") await loadAgentWorkspace().catch((e) => notify(e.message, true)); else await refresh(); });
 $("export").addEventListener("click", async () => {
   const button = $("export"); button.disabled = true;
-  try { const response = await api("/api/v1/events/export?limit=10000"); const url = URL.createObjectURL(await response.blob()); const link = node("a"); link.href = url; link.download = "agentharbor-events.jsonl"; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); notify("已导出最多 10,000 条最新脱敏事件。"); }
+  try { const response = await api("/api/v1/events/export?limit=10000"); const url = URL.createObjectURL(await response.blob()); const link = node("a"); link.href = url; link.download = "sahara-events.jsonl"; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); notify("已导出最多 10,000 条最新脱敏事件。"); }
   catch (error) { notify(error.message, true); } finally { button.disabled = false; }
 });
 setInterval(() => { if (state.token && !document.hidden && ["overview", "sessions", "agents"].includes(state.tab)) refresh(); }, 5000);

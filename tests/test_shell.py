@@ -1,7 +1,7 @@
 import pytest
 
-from agentharbor.persona import Persona
-from agentharbor.shell import CommandResult, VirtualShell, VirtualTree
+from sahara.persona import Persona
+from sahara.shell import CommandResult, VirtualShell, VirtualTree
 
 
 @pytest.fixture

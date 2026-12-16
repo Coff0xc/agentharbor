@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 type captureRecorder struct {
@@ -101,7 +101,7 @@ func TestUsageBindsToIssuedCredentialNotRequestIdentity(t *testing.T) {
 
 func TestUnknownRevokedExpiredKeysNeverRecorded(t *testing.T) {
 	h, registry, rec, b, keys := fixture(t)
-	for _, key := range []string{"", "real-secret-key", "sk-ah-" + strings.Repeat("a", 64)} {
+	for _, key := range []string{"", "real-secret-key", "sk-sahara-" + strings.Repeat("a", 64)} {
 		w := request(h, "GET", "/v1/models", key, "")
 		if w.Code != 401 {
 			t.Fatal(w.Code)

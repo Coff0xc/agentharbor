@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func TestHTTPPlantedAuthorizationRecordsCredentialUse(t *testing.T) {
 	fixture := newSensorFixture(t, false, 120)
-	key := "sk-ah-" + strings.Repeat("ef", 32)
+	key := "sk-sahara-" + strings.Repeat("ef", 32)
 	fixture.runtime.Credentials = []scenario.Credential{{
 		ID: "cred-http-1", PlacementID: "place-web", TokenSHA256: scenario.TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),

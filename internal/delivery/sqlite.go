@@ -3,7 +3,7 @@ package delivery
 import (
 	"net/url"
 
-	"github.com/Coff0xc/agentharbor/internal/sqliteutil"
+	"github.com/Coff0xc/sahara/internal/sqliteutil"
 )
 
 // outboxDSN keeps filesystem names separate from SQLite URI options. In

@@ -41,7 +41,7 @@ func (value *Ingest) Handler() http.Handler {
 			http.Error(w, "body", http.StatusBadRequest)
 			return
 		}
-		if !validMAC(value.Token, body, r.Header.Get("X-AH-Guest-MAC")) {
+		if !validMAC(value.Token, body, r.Header.Get("X-SAHARA-Guest-MAC")) {
 			http.Error(w, "mac", http.StatusUnauthorized)
 			return
 		}

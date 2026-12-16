@@ -1,4 +1,4 @@
-// Package httpserver provides the bounded lifecycle used by AgentHarbor's
+// Package httpserver provides the bounded lifecycle used by Sahara's
 // HTTP-facing processes.
 package httpserver
 

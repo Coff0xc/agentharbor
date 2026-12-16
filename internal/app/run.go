@@ -1,4 +1,4 @@
-// Package app implements the AgentHarbor command-line entry point.
+// Package app implements the Sahara command-line entry point.
 package app
 
 import (
@@ -20,23 +20,23 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/access"
-	"github.com/Coff0xc/agentharbor/internal/agentgateway"
-	"github.com/Coff0xc/agentharbor/internal/backup"
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/control"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/gateway"
-	"github.com/Coff0xc/agentharbor/internal/gatewayext"
-	"github.com/Coff0xc/agentharbor/internal/httpserver"
-	"github.com/Coff0xc/agentharbor/internal/lureproto"
-	"github.com/Coff0xc/agentharbor/internal/privacy"
-	"github.com/Coff0xc/agentharbor/internal/publicai"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sensor"
-	"github.com/Coff0xc/agentharbor/internal/store"
-	"github.com/Coff0xc/agentharbor/internal/terminal"
+	"github.com/Coff0xc/sahara/internal/access"
+	"github.com/Coff0xc/sahara/internal/agentgateway"
+	"github.com/Coff0xc/sahara/internal/backup"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/control"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/gateway"
+	"github.com/Coff0xc/sahara/internal/gatewayext"
+	"github.com/Coff0xc/sahara/internal/httpserver"
+	"github.com/Coff0xc/sahara/internal/lureproto"
+	"github.com/Coff0xc/sahara/internal/privacy"
+	"github.com/Coff0xc/sahara/internal/publicai"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sensor"
+	"github.com/Coff0xc/sahara/internal/store"
+	"github.com/Coff0xc/sahara/internal/terminal"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -56,7 +56,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		writeUsage(stdout)
 		return nil
 	case "version":
-		_, err := fmt.Fprintf(stdout, "agentharbor %s\n", control.Version)
+		_, err := fmt.Fprintf(stdout, "sahara %s\n", control.Version)
 		return err
 	case "init":
 		return runInit(args[1:], stdout, stderr)
@@ -90,27 +90,27 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 }
 
 func writeUsage(writer io.Writer) {
-	_, _ = io.WriteString(writer, "AgentHarbor distributed AI honeypot\n\n"+
+	_, _ = io.WriteString(writer, "Sahara distributed AI honeypot\n\n"+
 		"Usage:\n"+
-		"  agentharbor init [--output .env]\n"+
-		"  agentharbor serve control [--host HOST] [--port PORT]\n"+
-		"  agentharbor serve sensor  [--host HOST] [--port PORT]\n"+
-		"  agentharbor serve terminal\n"+
-		"  agentharbor serve agent [--host 127.0.0.1] [--port PORT]\n"+
-		"  agentharbor serve access [--host 127.0.0.1] [--port 9082]\n"+
-		"  agentharbor serve aidecoy --gateway FILE --state-dir DIR [--host HOST] [--port PORT]\n"+
-		"  agentharbor scenario generate --spec FILE --output DIRECTORY\n"+
-		"  agentharbor ai-backup --database FILE --output FILE\n"+
-		"  agentharbor ai-verify --database FILE\n"+
-		"  agentharbor outbox-verify --database FILE\n"+
-		"  agentharbor scenario-verify --bundle FILE --gateway FILE\n"+
-		"  agentharbor backup DESTINATION\n"+
-		"  agentharbor restore SOURCE [--state-dir DIR]\n"+
-		"  agentharbor verify-audit\n"+
-		"  agentharbor verify-report REPORT.json\n"+
-		"  agentharbor terminal-health [--check-banner] [--host 127.0.0.1] [--port PORT]\n"+
-		"  agentharbor health --url URL\n"+
-		"  agentharbor version\n")
+		"  sahara init [--output .env]\n"+
+		"  sahara serve control [--host HOST] [--port PORT]\n"+
+		"  sahara serve sensor  [--host HOST] [--port PORT]\n"+
+		"  sahara serve terminal\n"+
+		"  sahara serve agent [--host 127.0.0.1] [--port PORT]\n"+
+		"  sahara serve access [--host 127.0.0.1] [--port 9082]\n"+
+		"  sahara serve aidecoy --gateway FILE --state-dir DIR [--host HOST] [--port PORT]\n"+
+		"  sahara scenario generate --spec FILE --output DIRECTORY\n"+
+		"  sahara ai-backup --database FILE --output FILE\n"+
+		"  sahara ai-verify --database FILE\n"+
+		"  sahara outbox-verify --database FILE\n"+
+		"  sahara scenario-verify --bundle FILE --gateway FILE\n"+
+		"  sahara backup DESTINATION\n"+
+		"  sahara restore SOURCE [--state-dir DIR]\n"+
+		"  sahara verify-audit\n"+
+		"  sahara verify-report REPORT.json\n"+
+		"  sahara terminal-health [--check-banner] [--host 127.0.0.1] [--port PORT]\n"+
+		"  sahara health --url URL\n"+
+		"  sahara version\n")
 }
 
 func runInit(args []string, stdout, stderr io.Writer) error {
@@ -132,7 +132,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	document := strings.Join([]string{
-		"# AgentHarbor deployment secrets. Keep mode 0600 and never commit this file.",
+		"# Sahara deployment secrets. Keep mode 0600 and never commit this file.",
 		"TRAP_STATE_DIR=data",
 		"TRAP_ADMIN_TOKEN=" + secrets[0],
 		"TRAP_APPROVER_TOKEN=" + secrets[5],
@@ -226,7 +226,7 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 	}
 	flags := flag.NewFlagSet("serve "+role, flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	hostDefault := strings.TrimSpace(os.Getenv("AGENTHARBOR_BIND"))
+	hostDefault := strings.TrimSpace(os.Getenv("SAHARA_BIND"))
 	if hostDefault == "" {
 		hostDefault = "127.0.0.1"
 	}
@@ -446,9 +446,9 @@ func serveGateway(ctx context.Context, cfg config.Config, address string) error 
 	}
 	decider.SourceRef = func(ip string) string { return privacy.Digest(cfg.PrivacyKey, "source-v1:"+ip, 32) }
 	extract := func(ctx context.Context, md map[string]string) (gateway.Input, bool) {
-		// x-ah-source is injected by the Lua filter after stripping any
+		// x-sahara-source is injected by the Lua filter after stripping any
 		// client-supplied copy, so it is trusted over forwarded headers.
-		peer := md["x-ah-source"]
+		peer := md["x-sahara-source"]
 		if net.ParseIP(peer) == nil {
 			peer = md["source_ip"]
 		}
@@ -459,7 +459,7 @@ func serveGateway(ctx context.Context, cfg config.Config, address string) error 
 			return gateway.Input{}, false
 		}
 		port := 443
-		if raw := md["x-ah-port"]; raw != "" {
+		if raw := md["x-sahara-port"]; raw != "" {
 			if parsed, err := strconv.Atoi(raw); err == nil {
 				port = parsed
 			}

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agentharbor"
+name = "sahara"
 version = "1.2.0"
 description = "Isolated, stateful HTTP and SSH deception with evidence-based agent detection"
 requires-python = ">=3.12,<3.15"
@@ -20,10 +20,10 @@ dependencies = [
 dev = ["pytest>=9.2.0,<10", "pytest-asyncio>=1.5.0,<2", "pytest-cov>=7.1.0,<8", "ruff>=0.17.6,<1", "mypy>=2.4.1,<3", "pip-audit>=2.10.1,<3", "playwright>=1.65.2,<2"]
 
 [project.scripts]
-agentharbor = "agentharbor.cli:main"
+sahara = "sahara.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agentharbor"]
+packages = ["src/sahara"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -46,5 +46,5 @@ ignore = ["S101"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["agentharbor"]
+packages = ["sahara"]
 

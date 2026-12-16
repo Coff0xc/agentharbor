@@ -11,17 +11,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/scenario"
 
 	"github.com/google/uuid"
 )
 
 func TestHTTPPlantedCredentialBecomesCorrelationKey(t *testing.T) {
 	fixture := newSensorFixture(t, false, 120)
-	key := "sk-ah-" + strings.Repeat("12", 32)
+	key := "sk-sahara-" + strings.Repeat("12", 32)
 	fixture.runtime.Credentials = []scenario.Credential{{
 		ID: "cred-corr-1", PlacementID: "place-web", TokenSHA256: scenario.TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),

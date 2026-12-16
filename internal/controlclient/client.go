@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
+	"github.com/Coff0xc/sahara/internal/config"
 )
 
 // New returns a bounded client that validates the configured control endpoint
@@ -80,7 +80,7 @@ func Do(ctx context.Context, cfg config.Config, client *http.Client, method, pat
 	}
 	request.Header.Set("Authorization", "Bearer "+cfg.SensorToken)
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "AgentHarbor/2")
+	request.Header.Set("User-Agent", "Sahara/2")
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

@@ -13,9 +13,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/canonical"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/canonical"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
 
 	"github.com/google/uuid"
 )
@@ -220,7 +220,7 @@ func SignReport(key []byte, payload map[string]any) (SignedReport, error) {
 }
 
 func VerifyReport(key []byte, report SignedReport) bool {
-	if report.Payload["format"] != "agentharbor-investigation-v1" ||
+	if report.Payload["format"] != "sahara-investigation-v1" ||
 		report.SignatureAlgorithm != "HMAC-SHA256" {
 		return false
 	}

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func TestSpecCompiles(t *testing.T) {
@@ -40,7 +40,7 @@ func TestScatterReusesWorkspaceKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := envFrom(t, filepath.Join(root, filepath.FromSlash(WorkspaceRoot+"/.env")), "OPENAI_API_KEY")
-	if !strings.HasPrefix(key, "sk-ah-") {
+	if !strings.HasPrefix(key, "sk-sahara-") {
 		t.Fatalf("key %q", key)
 	}
 	git := read(t, filepath.Join(root, filepath.FromSlash(DefaultLayout().GitConfig)))
@@ -69,14 +69,14 @@ func TestIngestRejectsForgedMAC(t *testing.T) {
 	ing := &Ingest{Token: "secret-token", Path: filepath.Join(dir, "events.jsonl")}
 	body := []byte(`{"kind":"ssh_auth","fields":{"user":"deploy","ok":"true"}}`)
 	req := httptest.NewRequest(http.MethodPost, "/event", strings.NewReader(string(body)))
-	req.Header.Set("X-AH-Guest-MAC", Sign("wrong", body))
+	req.Header.Set("X-SAHARA-Guest-MAC", Sign("wrong", body))
 	rec := httptest.NewRecorder()
 	ing.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("forged mac accepted: %d", rec.Code)
 	}
 	req = httptest.NewRequest(http.MethodPost, "/event", strings.NewReader(string(body)))
-	req.Header.Set("X-AH-Guest-MAC", Sign("secret-token", body))
+	req.Header.Set("X-SAHARA-Guest-MAC", Sign("secret-token", body))
 	rec = httptest.NewRecorder()
 	ing.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusNoContent {

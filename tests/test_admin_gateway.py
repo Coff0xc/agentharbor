@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(
 
 
 async def test_https_admin_authentication_isolation_limits_and_private_logs():
-    project = "agentharbor-admin-it-" + secrets.token_hex(4)
+    project = "sahara-admin-it-" + secrets.token_hex(4)
     directory = ROOT / "artifacts" / project
     directory.mkdir(parents=True)
     hub_certs, node_certs = certificates(directory)
@@ -48,7 +48,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
     )
     with hub_env.open("a", encoding="utf-8") as stream:
         stream.write(
-            "TRAP_ADMIN_HOST=127.0.0.1\nTRAP_ACCESS_IMAGE=agentharbor:2.0.0\n"
+            "TRAP_ADMIN_HOST=127.0.0.1\nTRAP_ACCESS_IMAGE=sahara:2.0.0\n"
             + f"TRAP_ACCESS_ENV_FILE={access_env.as_posix()}\n"
         )
     env = dict(
@@ -73,7 +73,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
             {
                 "services": {
                     "control": {
-                        "image": "agentharbor:2.0.0",
+                        "image": "sahara:2.0.0",
                         "command": ["serve", "control", "--host", "127.0.0.1", "--port", "9000"],
                         "env_file": [hub_env.as_posix()],
                         "environment": {"TRAP_STATE_DIR": "/data"},
@@ -81,7 +81,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
                         "ports": [f"127.0.0.1:{port}:443"],
                         "healthcheck": {
                             "test": [
-                                "CMD", "/agentharbor", "health", "--url",
+                                "CMD", "/sahara", "health", "--url",
                                 "http://127.0.0.1:9000/readyz",
                             ],
                             "interval": "1s", "timeout": "3s", "retries": 20,
@@ -120,7 +120,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
         ) as client:
             home = await client.get("/")
             assert home.status_code == 303 and home.headers["location"] == "/_access/login"
-            assert "AgentHarbor" not in home.text
+            assert "Sahara" not in home.text
             assert home.headers["cache-control"] == "no-store"
             assert home.headers["x-frame-options"] == "DENY"
             assert "server" not in home.headers
@@ -129,8 +129,8 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
             assert (await client.get("/api/v1/overview", headers=headers)).status_code == 401
             login = await client.get("/_access/login")
             assert login.status_code == 200 and 'id="access-login"' in login.text
-            assert "AgentHarbor" not in login.text
-            csrf = client.cookies.get("__Host-ah_csrf")
+            assert "Sahara" not in login.text
+            csrf = client.cookies.get("__Host-sahara_csrf")
             fields = {"username": "operator", "password": access_password, "csrf": csrf}
             assert (await client.post("/_access/login", data=fields)).status_code == 403
             failed = await client.post(
@@ -138,7 +138,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
                 headers={"Origin": str(client.base_url).rstrip("/")},
             )
             assert failed.status_code == 401
-            fields["csrf"] = client.cookies.get("__Host-ah_csrf")
+            fields["csrf"] = client.cookies.get("__Host-sahara_csrf")
             logged_in = await client.post(
                 "/_access/login", data=fields,
                 headers={"Origin": str(client.base_url).rstrip("/")},
@@ -185,9 +185,9 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
 
             await eventually(recovered, budget=15)
             await client.get("/_access/logout")
-            previous_cookie = client.cookies.get("__Host-ah_access")
+            previous_cookie = client.cookies.get("__Host-sahara_access")
             logged_out = await client.post(
-                "/_access/logout", data={"csrf": client.cookies.get("__Host-ah_csrf")},
+                "/_access/logout", data={"csrf": client.cookies.get("__Host-sahara_csrf")},
                 headers={"Origin": str(client.base_url).rstrip("/")},
             )
             assert logged_out.status_code == 303
@@ -196,7 +196,7 @@ async def test_https_admin_authentication_isolation_limits_and_private_logs():
             async def replay_rejected():
                 replayed = await client.get(
                     "/api/v1/overview",
-                    headers={**headers, "Cookie": "__Host-ah_access=" + previous_cookie},
+                    headers={**headers, "Cookie": "__Host-sahara_access=" + previous_cookie},
                 )
                 return replayed.status_code == 401
 

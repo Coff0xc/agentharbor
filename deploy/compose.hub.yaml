@@ -1,8 +1,8 @@
-name: agentharbor-hub
+name: sahara-hub
 
 services:
   control:
-    image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+    image: ${SAHARA_IMAGE:-sahara:2.10.1}
     build: {context: .., dockerfile: Dockerfile}
     command: ["serve", "control", "--host", "0.0.0.0", "--port", "9000"]
     env_file: ["${TRAP_HUB_ENV_FILE:-../.env}"]
@@ -22,7 +22,7 @@ services:
     cpus: 2.0
     logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
     healthcheck:
-      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9000/readyz"]
+      test: [CMD, /sahara, health, --url, "http://127.0.0.1:9000/readyz"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 import sys
 
-policies = {"egress": ("agentharbor_egress", "standalone-egress.nft"), "host": ("agentharbor_host", "host-firewall.nft")}
+policies = {"egress": ("sahara_egress", "standalone-egress.nft"), "host": ("sahara_host", "host-firewall.nft")}
 if len(sys.argv) != 2 or sys.argv[1] not in policies:
     raise SystemExit("expected egress or host")
 table, filename = policies[sys.argv[1]]

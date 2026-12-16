@@ -55,7 +55,7 @@ func createHostKey(path string) error {
 	if err != nil {
 		return err
 	}
-	block, err := ssh.MarshalPrivateKey(private, "agentharbor")
+	block, err := ssh.MarshalPrivateKey(private, "sahara")
 	if err != nil {
 		return err
 	}

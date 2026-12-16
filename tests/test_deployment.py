@@ -21,8 +21,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-from agentharbor.evidence import verify_report
-from agentharbor.mcp import PROTOCOL_VERSION
+from sahara.evidence import verify_report
+from sahara.mcp import PROTOCOL_VERSION
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_CONTAINER_TESTS") != "1",
@@ -115,7 +115,7 @@ def scenario_dir(directory):
     generated; otherwise generate one with the built image so the test
     also works outside CI.
     """
-    fixture = os.environ.get("AGENTHARBOR_FIXTURE_DIR", "")
+    fixture = os.environ.get("SAHARA_FIXTURE_DIR", "")
     if fixture:
         env_file = Path(fixture) / "compose.env"
         if env_file.is_file():
@@ -168,7 +168,7 @@ def scenario_dir(directory):
             *ownership,
             "-v",
             f"{directory}:/work",
-            "agentharbor:2.0.0",
+            "sahara:2.0.0",
             "scenario",
             "generate",
             "--spec",
@@ -194,7 +194,7 @@ def initialize(destination):
             *ownership,
             "-v",
             f"{destination.parent}:/work",
-            "agentharbor:2.0.0",
+            "sahara:2.0.0",
             "init",
             "--output",
             "/work/" + destination.name,
@@ -228,7 +228,7 @@ async def test_two_real_nodes_tls_ssh_evidence_outage_and_response():
         stream.write(
             f"TRAP_HUB_ENV_FILE={hub_env.as_posix()}\nTRAP_ADMIN_PORT={admin_port}\n"
             f"TRAP_INGEST_PORT={ingest_port}\nTRAP_INGEST_BIND=127.0.0.1\n"
-            f"TRAP_TLS_DIR={hub_certs.as_posix()}\nAGENTHARBOR_IMAGE=agentharbor:2.0.0\n"
+            f"TRAP_TLS_DIR={hub_certs.as_posix()}\nSAHARA_IMAGE=sahara:2.0.0\n"
         )
     env = dict(
         line.split("=", 1)
@@ -236,7 +236,7 @@ async def test_two_real_nodes_tls_ssh_evidence_outage_and_response():
         if line and not line.startswith("#")
     )
     admin = {"Authorization": "Bearer " + env["TRAP_ADMIN_TOKEN"]}
-    hub_project = "agentharbor-it-" + run_id + "-hub"
+    hub_project = "sahara-it-" + run_id + "-hub"
     projects = []
     override = directory / "node.override.yaml"
     override.write_text(
@@ -299,7 +299,7 @@ async def test_two_real_nodes_tls_ssh_evidence_outage_and_response():
                     f"TRAP_SCENARIO_DIR={scenario}\n"
                 )
                 node_env.chmod(0o600)
-                project = "agentharbor-it-" + run_id + "-" + node_id
+                project = "sahara-it-" + run_id + "-" + node_id
                 projects.append((project, node_env))
                 compose(
                     project, node_env, "compose.node.yaml", "config", "--quiet", override=override

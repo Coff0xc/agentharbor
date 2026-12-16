@@ -52,7 +52,7 @@ class PackageSourceTests(unittest.TestCase):
         return path
 
     def test_only_tracked_release_files_and_matching_content_hashes(self):
-        self.write("src/agentharbor/legacy.py", "# retained migration oracle\n")
+        self.write("src/sahara/legacy.py", "# retained migration oracle\n")
         self.write("docs/evidence/production.json", '{"synthetic":true}\n')
         self.git("add", "--", "src", "docs")
         self.write("deploy/credentials.json", '{"token":"synthetic-secret"}\n')

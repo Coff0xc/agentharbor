@@ -2,9 +2,9 @@ package control
 
 import (
 	"errors"
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/notify"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/notify"
+	"github.com/Coff0xc/sahara/internal/store"
 	"net/http"
 	"strings"
 )

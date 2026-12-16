@@ -8,10 +8,10 @@ import httpx
 import pytest
 from test_nodes import enroll
 
-from agentharbor.config import Settings
-from agentharbor.evidence import open_evidence, verify_report
-from agentharbor.terminal import TerminalRuntime
-from agentharbor.terminal_boot import TerminalListener, host_keys
+from sahara.config import Settings
+from sahara.evidence import open_evidence, verify_report
+from sahara.terminal import TerminalRuntime
+from sahara.terminal_boot import TerminalListener, host_keys
 
 
 @pytest.fixture
@@ -254,9 +254,9 @@ async def test_reported_terminal_metrics_are_authenticated_scoped_and_exclude_so
         await connection.run("id", timeout=5)
         await asyncio.to_thread(listener.runtime.synchronize)
         metrics = client.get("/metrics", headers=admin).text
-        assert 'agentharbor_ssh_connections_reported{node="ssh-lab"} 1' in metrics
-        assert 'agentharbor_ssh_commands_reported{node="ssh-lab"} 1' in metrics
-        assert metrics.count("# TYPE agentharbor_ssh_commands_reported gauge") == 1
+        assert 'sahara_ssh_connections_reported{node="ssh-lab"} 1' in metrics
+        assert 'sahara_ssh_commands_reported{node="ssh-lab"} 1' in metrics
+        assert metrics.count("# TYPE sahara_ssh_commands_reported gauge") == 1
         assert "127.0.0.1" not in metrics
         assert client.get("/metrics").status_code == 401
         unauthorized = listener.runtime.client.post(

@@ -27,8 +27,8 @@ apt-get update -qq
 docker_version=$(apt-cache madison docker-ce | awk 'NR==1 {print $3}')
 test -n "$docker_version"
 apt-get install -y --no-install-recommends "docker-ce=$docker_version" "docker-ce-cli=$docker_version" containerd.io docker-buildx-plugin docker-compose-plugin
-install -d -m 0700 /opt/agentharbor /opt/agentharbor/secrets /opt/agentharbor/backups /opt/agentharbor/releases
-dpkg-query -W docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin > /opt/agentharbor/host-packages.txt
+install -d -m 0700 /opt/sahara /opt/sahara/secrets /opt/sahara/backups /opt/sahara/releases
+dpkg-query -W docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin > /opt/sahara/host-packages.txt
 systemctl enable --now docker
 docker version --format '{{.Server.Version}}'
 docker compose version

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/insider"
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/insider"
+	"github.com/Coff0xc/sahara/internal/model"
 
 	_ "modernc.org/sqlite"
 )

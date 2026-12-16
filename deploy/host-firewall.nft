@@ -1,4 +1,4 @@
-table inet agentharbor_host {
+table inet sahara_host {
     chain input {
         type filter hook input priority -5; policy drop;
         iifname "lo" accept

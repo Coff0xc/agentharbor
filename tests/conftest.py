@@ -3,12 +3,12 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from agentharbor.config import Settings
-from agentharbor.control import create_control
-from agentharbor.engine import Engine
-from agentharbor.models import Observation
-from agentharbor.persona import Persona
-from agentharbor.store import Store
+from sahara.config import Settings
+from sahara.control import create_control
+from sahara.engine import Engine
+from sahara.models import Observation
+from sahara.persona import Persona
+from sahara.store import Store
 
 
 @pytest.fixture

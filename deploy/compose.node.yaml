@@ -1,7 +1,7 @@
-name: agentharbor-node-${TRAP_NODE_ID:?Register a node in the management console first}
+name: sahara-node-${TRAP_NODE_ID:?Register a node in the management console first}
 
 x-node: &node
-  image: ${AGENTHARBOR_IMAGE:-agentharbor:2.10.1}
+  image: ${SAHARA_IMAGE:-sahara:2.10.1}
   env_file: ["${TRAP_NODE_ENV_FILE:-../node.env}"]
   restart: unless-stopped
   read_only: true
@@ -29,7 +29,7 @@ services:
     ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_HTTP_PORT:-8080}:8080"]
     mem_limit: 256m
     healthcheck:
-      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:8080/_sensor/healthz"]
+      test: [CMD, /sahara, health, --url, "http://127.0.0.1:8080/_sensor/healthz"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -48,7 +48,7 @@ services:
       - ${TRAP_NODE_CA_DIR:-./node-certs}:/certs:ro
     mem_limit: 256m
     healthcheck:
-      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:${TRAP_AGENT_PORT:-9090}/_sensor/healthz"]
+      test: [CMD, /sahara, health, --url, "http://127.0.0.1:${TRAP_AGENT_PORT:-9090}/_sensor/healthz"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -68,7 +68,7 @@ services:
     ports: ["${TRAP_PUBLIC_BIND:-127.0.0.1}:${TRAP_SSH_PORT:-2222}:2222"]
     mem_limit: 384m
     healthcheck:
-      test: [CMD, /agentharbor, terminal-health, --host, 127.0.0.1, --port, "2222"]
+      test: [CMD, /sahara, terminal-health, --host, 127.0.0.1, --port, "2222"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -90,7 +90,7 @@ services:
     ports: ["127.0.0.1:9084:9084"]
     mem_limit: 256m
     healthcheck:
-      test: [CMD, /agentharbor, health, --url, "http://127.0.0.1:9084/_publicai/healthz"]
+      test: [CMD, /sahara, health, --url, "http://127.0.0.1:9084/_publicai/healthz"]
       interval: 15s
       timeout: 5s
       retries: 3

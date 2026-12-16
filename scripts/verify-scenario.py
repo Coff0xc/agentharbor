@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 
 MAX_RESPONSE = 64 * 1024
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,47}\Z")
-KEY = re.compile(r"sk-ah-[a-f0-9]{64}\Z")
+KEY = re.compile(r"sk-sahara-[a-f0-9]{64}\Z")
 RESPONSE_ID = re.compile(r"chatcmpl-[a-f0-9]{32}\Z")
 LOCATOR = re.compile(r"/lures/[a-f0-9]{32}\Z")
 
@@ -266,7 +266,7 @@ def verify_chat(args: argparse.Namespace, spec: dict[str, Any], key: str, agent:
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
     run_id = uuid.uuid4().hex
-    agent = "AgentHarbor-Acceptance/" + run_id
+    agent = "Sahara-Acceptance/" + run_id
     report: dict[str, Any] = {"run_id": run_id, "test_traffic": True, "status": "passed", "steps": []}
 
     def step(name: str, placement_id: str, operation: Callable[[], Any]) -> bool:
@@ -330,7 +330,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         step("gateway_sse", placement_id, lambda: verify_chat(args, fetched_spec, item["fetched_key"], agent, run_id, True))
 
     def unknown_key() -> None:
-        fake = "sk-ah-" + secrets.token_hex(32)
+        fake = "sk-sahara-" + secrets.token_hex(32)
         status, _, _ = gateway_request(args, spec, fake, "models", None, agent)
         require(status == 401, "unknown_key_not_rejected")
 

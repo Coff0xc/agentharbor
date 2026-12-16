@@ -23,7 +23,7 @@ func TestBootstrapRendersFailClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(routes, "cluster_header: x-ah-cluster") {
+	if !strings.Contains(routes, "cluster_header: x-sahara-cluster") {
 		t.Fatal("divert route missing")
 	}
 	// The final fallthrough must be the honeypot, never the real cluster.
@@ -46,13 +46,13 @@ func TestRoutesSingleHeadersKey(t *testing.T) {
 	// A second headers: key under the same match overwrites the first in YAML,
 	// which previously made the mirror route match every Lua-tagged request.
 	if strings.Contains(routes, "exact: mirror }\n        headers:") {
-		t.Fatal("duplicate headers keys would ignore x-ah-action on the mirror route")
+		t.Fatal("duplicate headers keys would ignore x-sahara-action on the mirror route")
 	}
 	if strings.Contains(routes, "exact: pass }\n        headers:") {
-		t.Fatal("duplicate headers keys would ignore x-ah-action on the pass route")
+		t.Fatal("duplicate headers keys would ignore x-sahara-action on the pass route")
 	}
-	if !strings.Contains(routes, "exact: mirror }\n        - name: x-ah-real") {
-		t.Fatal("mirror route must match both x-ah-action and x-ah-real")
+	if !strings.Contains(routes, "exact: mirror }\n        - name: x-sahara-real") {
+		t.Fatal("mirror route must match both x-sahara-action and x-sahara-real")
 	}
 }
 

@@ -2,9 +2,9 @@
 # Start the Path C Firecracker guest with tap + fail-closed egress.
 set -euo pipefail
 
-DEST=${DEST:-/opt/ah-staging/fc}
+DEST=${DEST:-/opt/sahara-staging/fc}
 MEM_MIB=${MEM_MIB:-384}
-TAP=${TAP:-tap-ahhivm}
+TAP=${TAP:-tap-sahara-hivm}
 API_SOCK=${API_SOCK:-$DEST/firecracker.sock}
 HERE=$(cd "$(dirname "$0")" && pwd)
 FC=${FC:-$(ls "$DEST"/release-v*/firecracker-v*-x86_64 2>/dev/null | head -1)}
@@ -19,7 +19,7 @@ ip link show "$TAP" >/dev/null 2>&1 || ip tuntap add dev "$TAP" mode tap
 ip addr show dev "$TAP" | grep -q 10.77.0.1 || ip addr add 10.77.0.1/24 dev "$TAP"
 ip link set "$TAP" up
 sysctl -w net.ipv4.ip_forward=1 >/dev/null
-nft delete table inet ah_hivm 2>/dev/null || true
+nft delete table inet sahara_hivm 2>/dev/null || true
 nft -f "$HERE/nft-egress.nft"
 
 BOOT_ARGS="console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda rw ip=10.77.0.2::10.77.0.1:255.255.255.0::eth0:off"
@@ -59,7 +59,7 @@ JSON
 
 if [[ -f $DEST/guest-secrets.json ]]; then
   mkdir -p "$DEST/out"
-  nohup "$DEST/bin/ah-hivm" ingest -listen 10.77.0.1:19091 -secrets "$DEST/guest-secrets.json" -out "$DEST/out/guest-events.jsonl" \
+  nohup "$DEST/bin/sahara-hivm" ingest -listen 10.77.0.1:19091 -secrets "$DEST/guest-secrets.json" -out "$DEST/out/guest-events.jsonl" \
     >"$DEST/out/ingest.log" 2>&1 &
   echo $! > "$DEST/ingest.pid"
 fi

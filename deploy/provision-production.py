@@ -54,7 +54,7 @@ def main():
     args = parser.parse_args()
     if not hasattr(os, "geteuid") or os.geteuid() != 0:
         parser.error("provisioning requires root on the deployment host")
-    root = Path("/opt/agentharbor")
+    root = Path("/opt/sahara")
     private = root / "secrets"
     private.mkdir(mode=0o700, exist_ok=True)
     private.chmod(0o700)
@@ -67,17 +67,17 @@ def main():
         if source.is_file():
             shutil.copy2(source, deploy / source.name)
     # Both networks are denied new outbound connections before any sensor starts.
-    run("install", "-m", "644", str(deploy / "agentharbor-egress.service"), "/etc/systemd/system/agentharbor-egress.service")
-    firewall_unit = "[Unit]\nDescription=AgentHarbor host ingress\nBefore=docker.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/python3 /opt/agentharbor/deploy/apply-network-policy.py host\nExecReload=/usr/bin/python3 /opt/agentharbor/deploy/apply-network-policy.py host\n[Install]\nWantedBy=multi-user.target\n"
+    run("install", "-m", "644", str(deploy / "sahara-egress.service"), "/etc/systemd/system/sahara-egress.service")
+    firewall_unit = "[Unit]\nDescription=Sahara host ingress\nBefore=docker.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/python3 /opt/sahara/deploy/apply-network-policy.py host\nExecReload=/usr/bin/python3 /opt/sahara/deploy/apply-network-policy.py host\n[Install]\nWantedBy=multi-user.target\n"
     # Install both required units before publishing Docker's dependency drop-in.
-    atomic_write(Path("/etc/systemd/system/agentharbor-host-firewall.service"), firewall_unit, 0o644)
+    atomic_write(Path("/etc/systemd/system/sahara-host-firewall.service"), firewall_unit, 0o644)
     Path("/etc/systemd/system/docker.service.d").mkdir(parents=True, exist_ok=True)
-    run("install", "-m", "644", str(deploy / "docker-egress.conf"), "/etc/systemd/system/docker.service.d/agentharbor-egress.conf")
+    run("install", "-m", "644", str(deploy / "docker-egress.conf"), "/etc/systemd/system/docker.service.d/sahara-egress.conf")
     run("systemctl", "daemon-reload")
-    run("systemctl", "enable", "--now", "agentharbor-egress")
-    run("systemctl", "reload", "agentharbor-egress")
-    run("systemctl", "enable", "--now", "agentharbor-host-firewall")
-    run("systemctl", "reload", "agentharbor-host-firewall")
+    run("systemctl", "enable", "--now", "sahara-egress")
+    run("systemctl", "reload", "sahara-egress")
+    run("systemctl", "enable", "--now", "sahara-host-firewall")
+    run("systemctl", "reload", "sahara-host-firewall")
     hub = private / "hub.env"
     if not hub.exists():
         run("docker", "run", "--rm", "--network", "none", "--user", "0:0", "-v", f"{private}:/work", args.image, "init", "--output", "/work/hub.env")
@@ -110,7 +110,7 @@ def main():
     if not node_env.exists():
         save(node_env, "# Replaced with registered credentials before sensors start.\n")
     release_env = root / "release.env"
-    atomic_write(release_env, f"AGENTHARBOR_IMAGE={args.image}\nTRAP_HUB_ENV_FILE={hub}\nTRAP_NODE_ENV_FILE={node_env}\nTRAP_AI_ENV_FILE={ai_env}\nTRAP_SCENARIO_DIR={scene}\nTRAP_NODE_ID=public-01\nTRAP_SSH_PORT=2222\nTRAP_HTTP_PORT=80\n")
+    atomic_write(release_env, f"SAHARA_IMAGE={args.image}\nTRAP_HUB_ENV_FILE={hub}\nTRAP_NODE_ENV_FILE={node_env}\nTRAP_AI_ENV_FILE={ai_env}\nTRAP_SCENARIO_DIR={scene}\nTRAP_NODE_ID=public-01\nTRAP_SSH_PORT=2222\nTRAP_HTTP_PORT=80\n")
     compose = ["docker", "compose", "--env-file", str(release_env), "-f", str(deploy / "compose.standalone.yaml")]
     run(*compose, "config", "--quiet")
     run(*compose, "up", "-d", "--wait", "control", "aidecoy")

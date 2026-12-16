@@ -3,7 +3,7 @@ package terminal
 import (
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 const (

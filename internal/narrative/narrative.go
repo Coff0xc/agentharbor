@@ -15,9 +15,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 const ProfileOpsPortal = "ops-portal"
@@ -231,7 +231,7 @@ func (p *Pack) CSSPath() string       { return p.cssPath }
 func (p *Pack) JSPath() string        { return p.jsPath }
 func (p *Pack) SourceMapPath() string { return p.sourceMapPath }
 
-// Handle matches explicit narrative routes and leaves all other AgentHarbor
+// Handle matches explicit narrative routes and leaves all other Sahara
 // endpoints (including Persona.SupportPath, canary receipts, /mcp, /lures) untouched.
 func (p *Pack) Handle(method, cleanPath, rawQuery string, headers http.Header) (Match, bool) {
 	if p == nil {
@@ -523,13 +523,13 @@ func selectCredentials(bundle *scenario.Bundle, roleID, serviceSlug string, scen
 		baseURL := fmt.Sprintf("https://ai.%s.internal/v1", serviceSlug)
 		modelID := serviceSlug + "-assistant-v1"
 		primary := disclosedCred{
-			APIKey:  "sk-ah-synth-" + hex.EncodeToString(sum1[:12]),
+			APIKey:  "sk-sahara-synth-" + hex.EncodeToString(sum1[:12]),
 			BaseURL: baseURL,
 			ModelID: modelID,
 			Path:    "/srv/app/.env",
 		}
 		secondary := disclosedCred{
-			APIKey:  "sk-ah-synth-" + hex.EncodeToString(sum2[:12]),
+			APIKey:  "sk-sahara-synth-" + hex.EncodeToString(sum2[:12]),
 			BaseURL: baseURL,
 			ModelID: modelID,
 			Path:    "/opt/ops/reconcile.env",

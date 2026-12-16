@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 // Layout is every file written into the guest besides the scenario artifacts.
@@ -34,7 +34,7 @@ func DefaultLayout() Layout {
 		KubeConfig:     "/home/deploy/.kube/config",
 		Workflow:       WorkspaceRoot + "/.github/workflows/deploy.yml",
 		Runbook:        OpsRoot + "/runbooks/access.md",
-		GuestAgentConf: "/etc/ah-guest.json",
+		GuestAgentConf: "/etc/sahara-guest.json",
 		AppMain:        WorkspaceRoot + "/app.py",
 		AppReadme:      WorkspaceRoot + "/README.md",
 		PackageJSON:    WorkspaceRoot + "/package.json",
@@ -90,7 +90,7 @@ func Scatter(root string, bundle *scenario.Bundle, secrets GuestSecrets, ingestU
 	}
 	for path, content := range files {
 		mode := os.FileMode(0o644)
-		if strings.Contains(path, "secret") || strings.HasSuffix(path, "config") || strings.HasSuffix(path, ".json") && strings.Contains(path, "ah-guest") {
+		if strings.Contains(path, "secret") || strings.HasSuffix(path, "config") || strings.HasSuffix(path, ".json") && strings.Contains(path, "sahara-guest") {
 			mode = 0o600
 		}
 		if err := writeFile(root, path, content, mode); err != nil {

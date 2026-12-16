@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 // Registry contains hashes of random synthetic keys, never plaintext keys.

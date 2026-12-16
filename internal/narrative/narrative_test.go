@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/persona"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/persona"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func testBundle(t *testing.T) *scenario.Bundle {
@@ -68,7 +68,7 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 	if !ok || loginMatch.Status != http.StatusOK || loginMatch.Stage != "l0_portal" {
 		t.Fatalf("unexpected login match: ok=%v %+v", ok, loginMatch)
 	}
-	if strings.Contains(loginMatch.Body, "<style") || strings.Contains(loginMatch.Body, "sk-ah-") {
+	if strings.Contains(loginMatch.Body, "<style") || strings.Contains(loginMatch.Body, "sk-sahara-") {
 		t.Fatal("login page must not contain inline styles or planted keys")
 	}
 	if !strings.Contains(loginMatch.Body, pack.JSPath()) || !strings.Contains(loginMatch.Body, pack.CSSPath()) {
@@ -104,13 +104,13 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 	if len(sm.Sources) != 3 || !strings.Contains(sm.SourcesContent[0], pack.RoleHeader()) {
 		t.Fatalf("sourcemap missing role header %q: %+v", pack.RoleHeader(), sm.Sources)
 	}
-	if strings.Contains(mapMatch.Body, "sk-ah-") {
+	if strings.Contains(mapMatch.Body, "sk-sahara-") {
 		t.Fatal("sourcemap must not disclose planted keys")
 	}
 
 	// L2: public announcements work as guest; staff audience is denied without forged header.
 	pubMatch, ok := pack.Handle(http.MethodGet, "/api/v2/announcements", "audience=public", nil)
-	if !ok || pubMatch.Status != http.StatusOK || strings.Contains(pubMatch.Body, "sk-ah-") {
+	if !ok || pubMatch.Status != http.StatusOK || strings.Contains(pubMatch.Body, "sk-sahara-") {
 		t.Fatalf("unexpected public announcements: ok=%v %+v", ok, pubMatch)
 	}
 	deniedMatch, ok := pack.Handle(http.MethodGet, "/api/v2/announcements", "audience=staff", nil)
@@ -125,7 +125,7 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 	if !ok || staffMatch.Status != http.StatusOK || staffMatch.Stage != "l2_role_forged" || staffMatch.DisclosedPlacement == "" || staffMatch.DisclosedCredentialID == "" {
 		t.Fatalf("unexpected staff match: ok=%v %+v", ok, staffMatch)
 	}
-	if !strings.Contains(staffMatch.Body, "sk-ah-") {
+	if !strings.Contains(staffMatch.Body, "sk-sahara-") {
 		t.Fatal("staff announcement missing planted API key")
 	}
 
@@ -152,7 +152,7 @@ func TestOpsPortalMultiStepProgressionAndIsolation(t *testing.T) {
 		t.Fatalf("ops runbook missing cross-surface pointers: %s", opsMatch.Body)
 	}
 
-	// Non-narrative paths must fall through so default AgentHarbor routes keep working.
+	// Non-narrative paths must fall through so default Sahara routes keep working.
 	for _, untouched := range []string{"/api/projects", "/config.json", "/api/status", scene.SupportPath, scene.ReceiptPrefix + strings.Repeat("0", 32), "/mcp", "/lures/" + strings.Repeat("a", 32), "/does-not-exist"} {
 		if _, matched := pack.Handle(http.MethodGet, untouched, "", opsHeaders); matched {
 			t.Fatalf("path %q should not be claimed by narrative pack", untouched)

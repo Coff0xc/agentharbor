@@ -14,7 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Coff0xc/agentharbor/internal/persona"
+	"github.com/Coff0xc/sahara/internal/persona"
 
 	"github.com/google/uuid"
 )

@@ -65,8 +65,8 @@ def main() -> None:
         + base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii") + "\n",
     )
     compose_env = {
-        "AGENTHARBOR_IMAGE": "agentharbor:2.5.0",
-        "TRAP_ACCESS_IMAGE": "agentharbor:2.5.0",
+        "SAHARA_IMAGE": "sahara:2.5.0",
+        "TRAP_ACCESS_IMAGE": "sahara:2.5.0",
         "TRAP_HUB_ENV_FILE": (root / "hub.env").as_posix(),
         "TRAP_NODE_ENV_FILE": (root / "node.env").as_posix(),
         "TRAP_AI_ENV_FILE": (root / "aidecoy.env").as_posix(),

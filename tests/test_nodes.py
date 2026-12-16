@@ -7,12 +7,12 @@ from conftest import observation
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from agentharbor.config import Settings
-from agentharbor.control import create_control
-from agentharbor.evidence import capture, open_evidence
-from agentharbor.nodes import NodeCreate
-from agentharbor.persona import Persona
-from agentharbor.sensor import SensorRuntime
+from sahara.config import Settings
+from sahara.control import create_control
+from sahara.evidence import capture, open_evidence
+from sahara.nodes import NodeCreate
+from sahara.persona import Persona
+from sahara.sensor import SensorRuntime
 
 
 def enroll(client, admin, node_id):
@@ -73,7 +73,7 @@ def test_twenty_nodes_identity_capacity_and_metrics(client, admin, sensor_auth):
     )
     assert duplicate.status_code == 409
     assert duplicate.json()["detail"]["code"] == "node_capacity_reached"
-    assert 'agentharbor_node_online{node="edge-19"} 1' in client.get("/metrics", headers=admin).text
+    assert 'sahara_node_online{node="edge-19"} 1' in client.get("/metrics", headers=admin).text
 
 
 def test_node_cannot_impersonate_other_node_transport_or_admin(client, admin, sensor_auth):

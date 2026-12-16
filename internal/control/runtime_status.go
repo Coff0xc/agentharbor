@@ -3,7 +3,7 @@ package control
 import (
 	"context"
 
-	"github.com/Coff0xc/agentharbor/internal/model"
+	"github.com/Coff0xc/sahara/internal/model"
 )
 
 type runtimeStatus struct {

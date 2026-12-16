@@ -13,30 +13,30 @@
 
 ## 首次部署
 
-先在专用 Debian bookworm／trixie 主机核对软件与防火墙现状，将已审查发布目录放入 `/opt/agentharbor/releases/RELEASE_ID`，构建或导入已验证镜像并记录 digest。`bootstrap-host.sh` 安装宿主依赖，要求现有 sshd 监听 22；`provision-production.py` 需要 root、Docker、nftables 和 Python bcrypt。以下占位值必须替换为实际发布路径、固定镜像摘要、TLS 主机名或 IP：
+先在专用 Debian bookworm／trixie 主机核对软件与防火墙现状，将已审查发布目录放入 `/opt/sahara/releases/RELEASE_ID`，构建或导入已验证镜像并记录 digest。`bootstrap-host.sh` 安装宿主依赖，要求现有 sshd 监听 22；`provision-production.py` 需要 root、Docker、nftables 和 Python bcrypt。以下占位值必须替换为实际发布路径、固定镜像摘要、TLS 主机名或 IP：
 
 ```sh
-sudo bash /opt/agentharbor/releases/RELEASE_ID/deploy/bootstrap-host.sh
-sudo python3 /opt/agentharbor/releases/RELEASE_ID/deploy/provision-production.py \
-  --release /opt/agentharbor/releases/RELEASE_ID \
+sudo bash /opt/sahara/releases/RELEASE_ID/deploy/bootstrap-host.sh
+sudo python3 /opt/sahara/releases/RELEASE_ID/deploy/provision-production.py \
+  --release /opt/sahara/releases/RELEASE_ID \
   --image REGISTRY/IMAGE@sha256:VERIFIED_DIGEST \
   --host TLS_HOST
 ```
 
 provision 会安装宿主与出口规则、配置 Docker 启动依赖、生成受限环境文件和独立证据密钥、编译初始场景、注册节点、发布 Web 诱饵并启动服务。它保留已有 secrets，但会写部署配置及宿主规则；已有业务安装应按发布说明逐项迁移，不能把首次部署脚本当作无条件升级器。
 
-默认配置保存在 `/opt/agentharbor/release.env`、`/opt/agentharbor/admin.env` 和 `/opt/agentharbor/secrets/`。`hub.env` 提供中心密钥，`node.env` 保存注册返回的节点配置，`aidecoy.env` 提供独立 `TRAP_AIDECOY_EVIDENCE_KEY`，`access.env` 提供外层登录配置。密码文件、原始 key 和环境文件应只在受限运维路径读取，不输出到报告或版本库。
+默认配置保存在 `/opt/sahara/release.env`、`/opt/sahara/admin.env` 和 `/opt/sahara/secrets/`。`hub.env` 提供中心密钥，`node.env` 保存注册返回的节点配置，`aidecoy.env` 提供独立 `TRAP_AIDECOY_EVIDENCE_KEY`，`access.env` 提供外层登录配置。密码文件、原始 key 和环境文件应只在受限运维路径读取，不输出到报告或版本库。
 
 ## 场景与必需配置
 
 `release.env` 用于 Compose 插值，至少包含下列实际值；容器的 `env_file` 由这些路径分别指定：
 
 ```dotenv
-AGENTHARBOR_IMAGE=REGISTRY/IMAGE@sha256:VERIFIED_DIGEST
-TRAP_HUB_ENV_FILE=/opt/agentharbor/secrets/hub.env
-TRAP_NODE_ENV_FILE=/opt/agentharbor/secrets/node.env
-TRAP_AI_ENV_FILE=/opt/agentharbor/secrets/aidecoy.env
-TRAP_SCENARIO_DIR=/opt/agentharbor/secrets/scenario-v1
+SAHARA_IMAGE=REGISTRY/IMAGE@sha256:VERIFIED_DIGEST
+TRAP_HUB_ENV_FILE=/opt/sahara/secrets/hub.env
+TRAP_NODE_ENV_FILE=/opt/sahara/secrets/node.env
+TRAP_AI_ENV_FILE=/opt/sahara/secrets/aidecoy.env
+TRAP_SCENARIO_DIR=/opt/sahara/secrets/scenario-v1
 TRAP_NODE_ID=public-01
 TRAP_HTTP_PORT=80
 TRAP_SSH_PORT=2222
@@ -48,19 +48,19 @@ AI 服务只读挂载 `gateway.json` 中的哈希凭据，独立写入 `ai-event
 
 ## 网络和启动
 
-`br-ah-public`（172.30.80.0/24）承载中心、HTTP 和 SSH；`br-ah-ai`（172.30.81.0/24）单独承载 AI API。宿主 Caddy 通过回环 9083 提供 8443 入口；中心无需跨桥访问 AI 服务。public 桥内可通信，应用认证仍是必要边界。
+`br-sah-public`（172.30.80.0/24）承载中心、HTTP 和 SSH；`br-sah-ai`（172.30.81.0/24）单独承载 AI API。宿主 Caddy 通过回环 9083 提供 8443 入口；中心无需跨桥访问 AI 服务。public 桥内可通信，应用认证仍是必要边界。
 
 出口规则允许 public 桥内部必要通信和已建立连接的回复，拒绝来自两个桥的新宿主、跨桥和外部连接。所有运行容器显式配置本地 DNS，防止通过 Docker 的宿主 DNS 转发绕过边界。网络名称、子网、挂载或代理地址变化必须同步调整并重新验收。不要把无关工作负载加入这些桥。
 
 只有完成配置与网络校验后，才按已保存 release 配置启动或重启：
 
 ```sh
-docker compose --env-file /opt/agentharbor/release.env \
-  -f /opt/agentharbor/deploy/compose.standalone.yaml config --quiet
-docker compose --env-file /opt/agentharbor/release.env \
-  -f /opt/agentharbor/deploy/compose.standalone.yaml up -d --wait
-docker compose --env-file /opt/agentharbor/admin.env \
-  -f /opt/agentharbor/deploy/compose.admin.yaml up -d --wait
+docker compose --env-file /opt/sahara/release.env \
+  -f /opt/sahara/deploy/compose.standalone.yaml config --quiet
+docker compose --env-file /opt/sahara/release.env \
+  -f /opt/sahara/deploy/compose.standalone.yaml up -d --wait
+docker compose --env-file /opt/sahara/admin.env \
+  -f /opt/sahara/deploy/compose.admin.yaml up -d --wait
 ```
 
 防火墙必须先于诱捕服务生效；停止或维护出口服务前先停止诱捕服务。当前默认部署不启用真实模型外调或通知外送，也没有无缝故障转移。

@@ -7,10 +7,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/aidecoy"
-	"github.com/Coff0xc/agentharbor/internal/api"
-	"github.com/Coff0xc/agentharbor/internal/decoyjournal"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/aidecoy"
+	"github.com/Coff0xc/sahara/internal/api"
+	"github.com/Coff0xc/sahara/internal/decoyjournal"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func (value *Server) aiDecoyRoutes(mux *http.ServeMux) {

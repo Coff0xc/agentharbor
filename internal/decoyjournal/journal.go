@@ -18,10 +18,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/aidecoy"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
-	"github.com/Coff0xc/agentharbor/internal/sqliteutil"
+	"github.com/Coff0xc/sahara/internal/aidecoy"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/sqliteutil"
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
 )
@@ -38,7 +38,7 @@ var (
 	ErrNotFound      = errors.New("decoy journal event not found")
 )
 
-const marker = "agentharbor-decoy-journal-v1"
+const marker = "sahara-decoy-journal-v1"
 const schema = `
 CREATE TABLE journal_meta (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, capacity INTEGER NOT NULL, key_check TEXT NOT NULL);
 CREATE TABLE journal_events (

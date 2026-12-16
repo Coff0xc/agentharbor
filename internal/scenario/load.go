@@ -102,8 +102,12 @@ func (b Bundle) Validate() error {
 	return nil
 }
 
+const syntheticKeyPrefix = "sk-sahara-"
+
 func ValidSyntheticKey(key string) bool {
-	return len(key) == 70 && strings.HasPrefix(key, "sk-ah-") && ValidTokenHash(key[6:])
+	return len(key) == len(syntheticKeyPrefix)+64 &&
+		strings.HasPrefix(key, syntheticKeyPrefix) &&
+		ValidTokenHash(key[len(syntheticKeyPrefix):])
 }
 
 func LoadGateway(path string) (*GatewayConfig, error) {

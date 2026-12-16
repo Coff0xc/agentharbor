@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/agentgateway"
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/insider"
-	"github.com/Coff0xc/agentharbor/internal/nodes"
+	"github.com/Coff0xc/sahara/internal/agentgateway"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/insider"
+	"github.com/Coff0xc/sahara/internal/nodes"
 
 	"github.com/google/uuid"
 )

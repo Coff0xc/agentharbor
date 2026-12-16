@@ -60,7 +60,7 @@ def test_ui_policy_export_and_metrics_are_real(client, admin, sensor_auth):
     assert '"transport":"http"' in exported.text
     assert "session_key" not in exported.text
     assert client.get("/api/v1/audit", headers=admin).json()["valid"]
-    assert "agentharbor_interactions_retained 1" in client.get("/metrics", headers=admin).text
+    assert "sahara_interactions_retained 1" in client.get("/metrics", headers=admin).text
     assert client.get("/api/v1/sessions/" + str(uuid4()), headers=admin).status_code == 404
 
 

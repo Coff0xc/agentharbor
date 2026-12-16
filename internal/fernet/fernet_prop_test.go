@@ -3,6 +3,7 @@ package fernet
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"testing"
 )
@@ -70,7 +71,12 @@ func TestCounterexampleTokensDoNotExpire(t *testing.T) {
 		t.Fatal(err)
 	}
 	plaintext, err := key.Decrypt("gAAAAABrBWZHHyXVpWNutVPzwSkUlQQ1xefANza-aBff8-i9lhNJArA9j3PpWoo8yjVfG83RabWJdjCewkVI9WhV8PFUIPHm7R0Emzzs1V2dsHEr4g0smr8=")
-	if err != nil || string(plaintext) != "AgentHarbor interoperability" {
+	if err != nil || sha256.Sum256(plaintext) != [32]byte{
+		0x12, 0x21, 0x58, 0xde, 0x68, 0x26, 0x67, 0xc3,
+		0xa2, 0x7b, 0xc4, 0xb6, 0x69, 0x8c, 0x2a, 0x00,
+		0xd1, 0x13, 0xe7, 0x6c, 0x0d, 0xf9, 0xf7, 0x0b,
+		0x17, 0xb2, 0x3d, 0x55, 0xf9, 0x6e, 0x26, 0x80,
+	} {
 		t.Fatalf("historical token rejected: %q %v", plaintext, err)
 	}
 }

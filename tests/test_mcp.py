@@ -5,12 +5,12 @@ from contextlib import asynccontextmanager
 
 import httpx
 
-from agentharbor.config import Settings
-from agentharbor.delivery import RateLimiter
-from agentharbor.evidence import verify_report
-from agentharbor.mcp import PROTOCOL_VERSION, SESSION_SECONDS
-from agentharbor.privacy import digest
-from agentharbor.sensor import SensorRuntime, create_sensor
+from sahara.config import Settings
+from sahara.delivery import RateLimiter
+from sahara.evidence import verify_report
+from sahara.mcp import PROTOCOL_VERSION, SESSION_SECONDS
+from sahara.privacy import digest
+from sahara.sensor import SensorRuntime, create_sensor
 
 ACCEPT = {"Accept": "application/json, text/event-stream"}
 INITIALIZE = {
@@ -183,7 +183,7 @@ async def test_mcp_sessions_are_peer_node_bound_expiring_and_http_independent(
             result = json.loads(text(await call(other, other_headers, "read_app_config")))
             assert result["app_key"] != runtime.persona.app_key
         original = time.time()
-        monkeypatch.setattr("agentharbor.mcp.time.time", lambda: original + SESSION_SECONDS + 1)
+        monkeypatch.setattr("sahara.mcp.time.time", lambda: original + SESSION_SECONDS + 1)
         assert (await call(visitor, headers, "list_projects")).status_code == 404
 
 

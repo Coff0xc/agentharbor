@@ -15,7 +15,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"github.com/Coff0xc/agentharbor/internal/gateway"
+	"github.com/Coff0xc/sahara/internal/gateway"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
@@ -76,7 +76,7 @@ func (value *Server) Process(srv extprocv3.ExternalProcessor_ProcessServer) erro
 			// Merge dynamic metadata (set by the Lua filter) into the header map
 			// so the decider sees source_ip/sni/port without trusting client headers.
 			if md := req.MetadataContext; md != nil {
-				if ns := md.GetFilterMetadata()["agentharbor.gateway"]; ns != nil {
+				if ns := md.GetFilterMetadata()["sahara.gateway"]; ns != nil {
 					for key, field := range ns.GetFields() {
 						switch field.GetKind().(type) {
 						case *structpb.Value_StringValue:
@@ -93,7 +93,7 @@ func (value *Server) Process(srv extprocv3.ExternalProcessor_ProcessServer) erro
 					keys = append(keys, k)
 				}
 				sort.Strings(keys)
-				slog.Info("ext_proc_headers", "component", "gateway", "keys", strings.Join(keys, ","), "source_ip", headers["x-ah-source"])
+				slog.Info("ext_proc_headers", "component", "gateway", "keys", strings.Join(keys, ","), "source_ip", headers["x-sahara-source"])
 			}
 			if value.Extract == nil {
 				if err := srv.Send(immediateResponse(403, "gateway_no_extractor")); err != nil {
@@ -145,16 +145,16 @@ func headersToMap(h *corev3.HeaderMap) map[string]string {
 //
 // Envoy matches the route before this response is applied and caches it, so
 // ClearRouteCache is required or every request keeps the pre-decision route
-// (which, because Lua always sets x-ah-real, was the real business).
+// (which, because Lua always sets x-sahara-real, was the real business).
 func responseFor(v gateway.Verdict) *extprocv3.ProcessingResponse {
 	if v.Action == gateway.ActionReject {
 		return immediateResponse(403, v.Reason)
 	}
 	set, remove := headerMutation(
-		"x-ah-action", string(v.Action),
-		"x-ah-cluster", clusterName(v),
-		"x-ah-reason", v.Reason,
-		"x-ah-sticky", v.StickyKey,
+		"x-sahara-action", string(v.Action),
+		"x-sahara-cluster", clusterName(v),
+		"x-sahara-reason", v.Reason,
+		"x-sahara-sticky", v.StickyKey,
 	)
 	return &extprocv3.ProcessingResponse{
 		Response: &extprocv3.ProcessingResponse_RequestHeaders{
@@ -170,7 +170,7 @@ func responseFor(v gateway.Verdict) *extprocv3.ProcessingResponse {
 
 // clusterName maps a verdict onto an Envoy cluster. Divert uses the named
 // honeypot; pass/mirror leave the cluster header empty because those routes
-// key off x-ah-action plus the Lua-injected x-ah-real.
+// key off x-sahara-action plus the Lua-injected x-sahara-real.
 func clusterName(v gateway.Verdict) string {
 	if v.Action != gateway.ActionDivert {
 		return ""

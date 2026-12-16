@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Coff0xc/agentharbor/internal/api"
+	"github.com/Coff0xc/sahara/internal/api"
 )
 
 //go:embed web/*

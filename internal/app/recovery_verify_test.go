@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/delivery"
-	"github.com/Coff0xc/agentharbor/internal/evidence"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/delivery"
+	"github.com/Coff0xc/sahara/internal/evidence"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	"github.com/Coff0xc/sahara/internal/scenario"
 	"github.com/google/uuid"
 )
 
@@ -202,7 +202,7 @@ func TestScenarioVerifyHistoricalBundleAndMismatch(t *testing.T) {
 	if err := Run(context.Background(), args, &stdout, &stderr); err != nil {
 		t.Fatalf("historical bundle rejected: %v", err)
 	}
-	if !strings.Contains(stdout.String(), "1 placements, 1 credentials") || strings.Contains(stdout.String(), "sk-ah-") {
+	if !strings.Contains(stdout.String(), "1 placements, 1 credentials") || strings.Contains(stdout.String(), "sk-sahara-") {
 		t.Fatal("invalid scenario output")
 	}
 	for _, kind := range []string{"gateway-key", "gateway-revocation", "missing-gateway", "missing-bundle", "duplicate-json"} {

@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/config"
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/model"
-	correlation "github.com/Coff0xc/agentharbor/internal/privacy"
-	"github.com/Coff0xc/agentharbor/internal/store"
+	"github.com/Coff0xc/sahara/internal/config"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/model"
+	correlation "github.com/Coff0xc/sahara/internal/privacy"
+	"github.com/Coff0xc/sahara/internal/store"
 )
 
 var ErrNotFound = errors.New("node not found")
@@ -195,7 +195,7 @@ func (value *Registry) Create(ctx context.Context, input CreateInput) (map[strin
 		"TRAP_ALLOW_LEGACY_SENSORS=false\nTRAP_PUBLIC_BIND=127.0.0.1\nTRAP_HTTP_PORT=8080\n"+
 		"TRAP_SSH_PORT=2222\nTRAP_MCP_ENABLED=false\nTRAP_SSH_RECORDING=true\nTRAP_SSH_LIFECYCLE=true\n"+
 		"TRAP_AGENT_ENABLED=true\nTRAP_AGENT_PORT=9090\n"+
-		"AGENTHARBOR_IMAGE=agentharbor:2.10.1\n", input.ID, input.ID, token, privacy, correlationKey, seed,
+		"SAHARA_IMAGE=sahara:2.10.1\n", input.ID, input.ID, token, privacy, correlationKey, seed,
 		controlURL, evidenceKey)
 	return map[string]any{"id": input.ID, "version": 1, "deployment_env": deployment}, nil
 }

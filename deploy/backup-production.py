@@ -178,10 +178,10 @@ def produce_locked(args, root: Path, backups: Path) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("/opt/agentharbor"))
+    parser.add_argument("--root", type=Path, default=Path("/opt/sahara"))
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--project", default="agentharbor-production")
-    parser.add_argument("--admin-project", default="agentharbor-admin")
+    parser.add_argument("--project", default="sahara-production")
+    parser.add_argument("--admin-project", default="sahara-admin")
     parser.add_argument("--skip-admin-tls", action="store_true", help="explicitly omit Caddy state; certificate/account recovery will be separate")
     parser.add_argument("--timeout", type=int, default=120, help="per-database snapshot deadline in seconds")
     args = parser.parse_args()

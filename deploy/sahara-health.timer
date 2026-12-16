@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Sahara production health every five minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=sahara-health.service
+
+[Install]
+WantedBy=timers.target

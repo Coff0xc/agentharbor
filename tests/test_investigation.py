@@ -7,16 +7,16 @@ import pytest
 from conftest import observation
 from test_nodes import enroll, node_auth, sealed_observation
 
-from agentharbor.engine import Engine
-from agentharbor.evidence import capture, verify_report
-from agentharbor.persona import Persona
-from agentharbor.privacy import http_intent, ssh_intent
+from sahara.engine import Engine
+from sahara.evidence import capture, verify_report
+from sahara.persona import Persona
+from sahara.privacy import http_intent, ssh_intent
 
 
 def test_cli_verifies_export_and_rejects_tampering(
     client, admin, sensor_auth, settings, monkeypatch, tmp_path, capsys
 ):
-    from agentharbor import cli
+    from sahara import cli
 
     sid = client.post(
         "/internal/v1/interact", headers=sensor_auth, json=observation().model_dump(mode="json")
@@ -25,7 +25,7 @@ def test_cli_verifies_export_and_rejects_tampering(
     file = tmp_path / "report.json"
     file.write_text(json.dumps(report), encoding="utf-8")
     monkeypatch.setattr(cli, "Settings", lambda: settings)
-    monkeypatch.setattr("sys.argv", ["agentharbor", "verify-report", str(file)])
+    monkeypatch.setattr("sys.argv", ["sahara", "verify-report", str(file)])
     cli.main()
     assert "signature verified" in capsys.readouterr().out
     report["payload"]["session"]["classification"] = "confirmed_ai"

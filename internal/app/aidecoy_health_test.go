@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/fernet"
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/fernet"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func TestAIDecoyHealthReflectsUnusablePlacement(t *testing.T) {

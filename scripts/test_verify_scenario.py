@@ -23,7 +23,7 @@ def bundle_fixture():
     bundle = {"spec": spec, "credentials": [], "artifacts": []}
     keys = []
     for index, kind in enumerate(("ssh", "web"), 1):
-        key = "sk-ah-" + str(index) * 64
+        key = "sk-sahara-" + str(index) * 64
         keys.append(key)
         placement_id = kind + "-config"
         spec["placements"].append({"id": placement_id, "role_id": kind, "path": "/srv/app/.env"})
@@ -62,7 +62,7 @@ class ScenarioVerifierTests(unittest.TestCase):
         seen = []
 
         def gateway(args, spec, key, suffix, payload, agent):
-            self.assertTrue(agent.startswith("AgentHarbor-Acceptance/"))
+            self.assertTrue(agent.startswith("Sahara-Acceptance/"))
             seen.append((key, suffix))
             if key not in keys:
                 return 401, "application/json", b'{}'

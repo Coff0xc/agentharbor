@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"github.com/Coff0xc/agentharbor/internal/canonical"
+	"github.com/Coff0xc/sahara/internal/canonical"
 
 	"github.com/google/uuid"
 )

@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Coff0xc/agentharbor/internal/scenario"
+	"github.com/Coff0xc/sahara/internal/scenario"
 )
 
 func TestMatchPlantedPassword(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("ab", 32)
+	key := "sk-sahara-" + strings.Repeat("ab", 32)
 	creds := []scenario.Credential{{
 		ID: "cred-1", PlacementID: "place-ssh", TokenSHA256: scenario.TokenHash(key),
 		ExpiresAt: time.Now().UTC().Add(time.Hour),

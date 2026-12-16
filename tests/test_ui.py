@@ -8,7 +8,7 @@ import httpx
 import pytest
 from playwright.async_api import async_playwright, expect
 
-from agentharbor.evidence import verify_report
+from sahara.evidence import verify_report
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("BROWSER_DEPLOYMENT"),

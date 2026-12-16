@@ -3,21 +3,21 @@
 # Pass means a public HTTP target is unreachable from the container while the
 # control plane stays reachable.
 set -euo pipefail
-CONTAINER=${CONTAINER:-agentharbor-production-sensor-1}
+CONTAINER=${CONTAINER:-sahara-production-sensor-1}
 TARGET=${EGRESS_TARGET:-http://1.1.1.1}
 CONTROL=${CONTROL_PROBE:-http://control:9000/healthz}
 if ! command -v docker >/dev/null 2>&1; then
   echo "SKIP: docker not installed; PENDING VPS"
   exit 77
 fi
-if ! docker exec "$CONTAINER" /agentharbor version >/dev/null 2>&1; then
+if ! docker exec "$CONTAINER" /sahara version >/dev/null 2>&1; then
   echo "SKIP: container $CONTAINER not running; PENDING VPS"
   exit 77
 fi
 set +e
-docker exec "$CONTAINER" /agentharbor health --url "$TARGET" >/dev/null 2>&1
+docker exec "$CONTAINER" /sahara health --url "$TARGET" >/dev/null 2>&1
 outbound=$?
-docker exec "$CONTAINER" /agentharbor health --url "$CONTROL" >/dev/null 2>&1
+docker exec "$CONTAINER" /sahara health --url "$CONTROL" >/dev/null 2>&1
 control=$?
 set -e
 if [ "$outbound" -eq 0 ]; then

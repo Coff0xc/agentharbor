@@ -16,7 +16,7 @@ import (
 // It runs the official Python and Node SDKs against the synthetic adapter. It
 // skips when a SDK is not installed, and skips are reported, not counted green.
 func TestOfficialSDKCompatibility(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("9a", 32)
+	key := "sk-sahara-" + strings.Repeat("9a", 32)
 	cfg := DefaultConfig()
 	cfg.Model = "northstar-assistant-v1"
 	cfg.LatencyMedian = 0
@@ -110,7 +110,7 @@ func run(t *testing.T, name string, args []string, base, key, nodeModules string
 }
 
 func TestLatencySynthesisIsRecorded(t *testing.T) {
-	key := "sk-ah-" + strings.Repeat("ab", 32)
+	key := "sk-sahara-" + strings.Repeat("ab", 32)
 	cfg := DefaultConfig()
 	cfg.LatencyMedian = 40 * time.Millisecond
 	cfg.LatencySigma = 0
