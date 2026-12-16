@@ -1,6 +1,6 @@
 # Go 2.0 重构与迁移
 
-中心、节点与 CLI 已迁移到 Go 1.27.4；运行镜像使用无 shell 的非 root 基础镜像。`src/agentharbor` 保留 Python 1.2 兼容基准，不进入运行镜像。选择 Go 是为了统一中心与节点实现和交付方式；未以未测量的性能提升作为迁移依据。
+中心、节点与 CLI 已迁移到 Go 1.27.4；运行镜像使用无 shell 的非 root 基础镜像。`src/sahara` 保留 Python 1.2 兼容基准，不进入运行镜像。选择 Go 是为了统一中心与节点实现和交付方式；未以未测量的性能提升作为迁移依据。
 
 | 切片 | 实现 | 验证入口 |
 | --- | --- | --- |
@@ -11,13 +11,13 @@
 | 内部 Agent | 默认回环网关、已注册节点身份、基线、有限状态诱饵和加密取证 | `internal/agentgateway`、`internal/agentstate`、`internal/insider`、`internal/control/agents_test.go` |
 | 诱饵运营 | HTTP/内部 Agent 诱饵创建、轮换、撤销与删除；命中核查 | `internal/control/operations_test.go` |
 | 通知 | 持久投递队列、独立审批令牌、目标地址限制、退避与死信、重放审批和撤回 | `internal/notify`；不默认配置外送目标 |
-| 交付 | Go CLI、只读非 root 容器、Linux/macOS amd64/arm64 构建、CI 验证 | `cmd/agentharbor`、`Dockerfile`、`.github/workflows/verify.yaml` |
+| 交付 | Go CLI、只读非 root 容器、Linux/macOS amd64/arm64 构建、CI 验证 | `cmd/sahara`、`Dockerfile`、`.github/workflows/verify.yaml` |
 
 ## 接口调用方与兼容结论
 
 现有调用方为管理台、HTTP/SSH/MCP 节点、CLI、外部只读 API 消费者和 Python 1.2 测试基准。已有 API 路径、节点令牌、会话归属、事件去重、取证密文、调查包和审计链保持兼容。概览继续返回 `counters`、`states`、`protocols`、`timeline`、`sensors`；`classifications` 是追加字段。MCP 无参数工具继续允许省略 `arguments`，同会话收据可成功回传，跨会话收据拒绝。
 
-CLI 由 `python -m agentharbor` 改为 `/agentharbor`，Compose 的命令和健康检查已同步。原 Python 安装与 wheel 保留为回退制品，不以 Go 命令替换旧 wheel 的入口。新增运营和内部 Agent 接口是追加能力；独立审批令牌不是通用租户或 RBAC。
+CLI 由 `python -m sahara` 改为 `/sahara`，Compose 的命令和健康检查已同步。原 Python 安装与 wheel 保留为回退制品，不以 Go 命令替换旧 wheel 的入口。新增运营和内部 Agent 接口是追加能力；独立审批令牌不是通用租户或 RBAC。
 
 2.1 的来源读取和白名单接口为追加能力；列表 API 的 `source_filter` 默认仍为 `all`，管理台默认隐藏已核实来源。白名单只改变列表显示，缺少来源绑定的留存事件继续可见；新增规则表保持 schema 7，可回退到原 2.0.1 镜像，原版本会重新显示全部来源。接口、容量和回退范围见[来源调查与处置](source-investigation.md)。会话维护流程仅在命中采样的交互验证模式中启用，回执完成态兼容说明见 [MCP 入口](mcp.md)，论文方法与工程对应见[研究对照](research-2026-11-25.md)。
 

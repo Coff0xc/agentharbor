@@ -86,13 +86,13 @@ The authenticated control `/metrics` endpoint exposes:
 
 | Metric | Meaning |
 | --- | --- |
-| `agentharbor_ssh_lifecycle_capacity` | Configured global stage budget |
-| `agentharbor_ssh_lifecycle_retained` | Current retained stage count |
-| `agentharbor_ssh_lifecycle_remaining` | Nonnegative remaining global admission budget |
-| `agentharbor_node_ssh_lifecycle_capacity{node="..."}` | Configured per-node stage budget |
-| `agentharbor_node_ssh_lifecycle_retained{node="..."}` | Current retained stages for that node |
-| `agentharbor_node_ssh_lifecycle_remaining{node="..."}` | Effective admission headroom, limited by both node and global budgets |
-| `agentharbor_ssh_lifecycle_capacity_refusals_total` | Refused requests since control process start, not distinct lost events |
+| `sahara_ssh_lifecycle_capacity` | Configured global stage budget |
+| `sahara_ssh_lifecycle_retained` | Current retained stage count |
+| `sahara_ssh_lifecycle_remaining` | Nonnegative remaining global admission budget |
+| `sahara_node_ssh_lifecycle_capacity{node="..."}` | Configured per-node stage budget |
+| `sahara_node_ssh_lifecycle_retained{node="..."}` | Current retained stages for that node |
+| `sahara_node_ssh_lifecycle_remaining{node="..."}` | Effective admission headroom, limited by both node and global budgets |
+| `sahara_ssh_lifecycle_capacity_refusals_total` | Refused requests since control process start, not distinct lost events |
 
 The terminal health file's `queue` object includes `capacity_per_lane`,
 `ordinary_remaining`, `lifecycle_remaining`, and `lane_retries` keyed by

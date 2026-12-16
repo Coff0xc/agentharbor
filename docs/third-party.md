@@ -1,6 +1,6 @@
 # 2.0 Go 运行依赖
 
-2.0 运行镜像只包含 Go 制品。完整模块版本、原始许可文本和 Go 标准库声明见 [third_party/README.md](../third_party/README.md)，随镜像安装到 `/usr/share/agentharbor/third_party`。基础镜像保留其系统包版权。下面的 Python/AsyncSSH 声明适用于保留的 1.2 源码、wheel 和旧镜像，不代表 Go 镜像包含这些组件。
+2.0 运行镜像只包含 Go 制品。完整模块版本、原始许可文本和 Go 标准库声明见 [third_party/README.md](../third_party/README.md)，随镜像安装到 `/usr/share/sahara/third_party`。基础镜像保留其系统包版权。下面的 Python/AsyncSSH 声明适用于保留的 1.2 源码、wheel 和旧镜像，不代表 Go 镜像包含这些组件。
 
 # 第三方来源
 

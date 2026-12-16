@@ -4,7 +4,7 @@
 
 ## 当前四服务、双网桥边界
 
-当前 Compose 包含四个服务：`control`、`sensor`、`terminal` 位于 `br-ah-public`（172.30.80.0/24），`aidecoy` 独占 `br-ah-ai`（172.30.81.0/24）。每个容器只接一个网络。`control` 的9000和 `aidecoy` 的9083仅发布到宿主127.0.0.1；AI API由宿主Caddy的8443入口代理。本文脚本验证容器与网桥配置，Caddy证书、实际外部8443访问以及宿主其他监听仍需单独验收。
+当前 Compose 包含四个服务：`control`、`sensor`、`terminal` 位于 `br-sah-public`（172.30.80.0/24），`aidecoy` 独占 `br-sah-ai`（172.30.81.0/24）。每个容器只接一个网络。`control` 的9000和 `aidecoy` 的9083仅发布到宿主127.0.0.1；AI API由宿主Caddy的8443入口代理。本文脚本验证容器与网桥配置，Caddy证书、实际外部8443访问以及宿主其他监听仍需单独验收。
 
 `deploy/standalone-egress.nft` 的 inet input/forward 链允许两个桥上已建立连接的回复，允许public桥内节点到中心通信，阻止其余来自两个桥的新宿主、跨桥和外部连接。AI服务不通过网络连接中心；中心以只读卷读取AI journal。四个服务各有独立可写 `/data` 卷，中心另将AI卷挂为只读 `/ai-data`；中心和SSH服务只读挂载同一场景目录，AI服务仅挂其中的哈希网关配置。共享public桥不是单服务微隔离：public侧服务之间仍可建立连接，其应用认证与请求限制继续承担边界。
 
@@ -39,7 +39,7 @@ Registry真实响应已保存至 `docs/evidence/production-v2.4/registry-checks.
 新增 `scripts/verify-deployment.py` 从真实Linux宿主执行，依赖root、Docker CLI、nft、nsenter、systemctl、宿主Python3。示例：
 
 ```sh
-sudo python3 scripts/verify-deployment.py --project agentharbor-production
+sudo python3 scripts/verify-deployment.py --project sahara-production
 ```
 
 脚本不会部署、改规则、读取env文件、读取Docker Config.Env、读取数据库、访问云API或请求元数据内容。它通过受限Docker inspect投影检查运行时配置，通过netns中的宿主Python发送少量连接/健康/DNS探测；这些探测可能计入运行日志。适用范围是上述四服务、双桥、固定IPv4子网配置；变更拓扑、启用容器IPv6或增加服务要更新验收配置，不能跳过失败直接放行。
@@ -70,7 +70,7 @@ Journal将完整事件Fernet加密，peer、UA、摘录和原始body摘要不以
 
 升级先备份并完成一次离线恢复演练，再中心和单节点灰度，随后扩展。当前Restore要求空目标目录、SQLite integrity_check、支持的schema及原审计密钥验证审计链。旧镜像回滚不能直接读升级后的schema；恢复升级前快照到新卷/空目录，保留升级后证据供单独调查，不覆盖。正常停止不使用 `down --volumes`。
 
-`agentharbor-egress.service` 和宿主入口防火墙单元都没有删除规则的 `ExecStop`；停止单元本身不会清空已装载的表，重载采用检查后的单次 nftables 事务替换。Docker 的 `Requires` 和 `After` 同时包含两个防火墙单元，安装脚本先写入两份单元再安装依赖配置，任一启动失败都会阻止随后启动 Docker。已有运行实例不会因安装依赖自动完成重启验收。主动删除或变更规则前仍须停止相关探针，且启动顺序不能保证规则永远存在：纳入监控并复测主机重启、Docker重启与防火墙维护过程。
+`sahara-egress.service` 和宿主入口防火墙单元都没有删除规则的 `ExecStop`；停止单元本身不会清空已装载的表，重载采用检查后的单次 nftables 事务替换。Docker 的 `Requires` 和 `After` 同时包含两个防火墙单元，安装脚本先写入两份单元再安装依赖配置，任一启动失败都会阻止随后启动 Docker。已有运行实例不会因安装依赖自动完成重启验收。主动删除或变更规则前仍须停止相关探针，且启动顺序不能保证规则永远存在：纳入监控并复测主机重启、Docker重启与防火墙维护过程。
 
 ## 一手来源与证据
 

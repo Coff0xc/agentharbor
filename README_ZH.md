@@ -1,13 +1,13 @@
-# AgentHarbor
+# Sahara
 
-[![CI](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml)
-[![Release](https://img.shields.io/github/v/release/Coff0xc/agentharbor)](https://github.com/Coff0xc/agentharbor/releases)
+[![CI](https://github.com/Coff0xc/sahara/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/sahara/actions/workflows/verify.yaml)
+[![Release](https://img.shields.io/github/v/release/Coff0xc/sahara)](https://github.com/Coff0xc/sahara/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-red.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
 
 **English: [README.md](README.md)**
 
-AgentHarbor 是一个**蜜罐**。它对外装成一套小业务：网站、SSH 机器、可选 MCP 工具、以及假的 OpenAI 兼容 API。来访者去摸，你拿到加密证据，可以导出、可以校验。
+Sahara 是一个**蜜罐**。它对外装成一套小业务：网站、SSH 机器、可选 MCP 工具、以及假的 OpenAI 兼容 API。来访者去摸，你拿到加密证据，可以导出、可以校验。
 
 它**不是** AI 鉴定器。有人打了 `/v1/chat/completions`，只说明有东西对诱饵发了 HTTP，不能说明那是 ChatGPT。
 
@@ -42,7 +42,7 @@ AgentHarbor 是一个**蜜罐**。它对外装成一套小业务：网站、SSH 
 
 能拿出专用 Linux 机器做诱捕、希望 Web / SSH / 假模型 API **共用一条调查链**的人——包括“这把种植密钥后来在另一台节点上又出现了”。
 
-要带 Elastic 的全家桶用 T-Pot。要把 SSH 代理进真实 jail 用 Cowrie proxy。AgentHarbor 走中间：有状态诱饵、加密证据、小集群。
+要带 Elastic 的全家桶用 T-Pot。要把 SSH 代理进真实 jail 用 Cowrie proxy。Sahara 走中间：有状态诱饵、加密证据、小集群。
 
 ## 结构
 
@@ -78,14 +78,14 @@ flowchart LR
 ## 最短路径
 
 ```bash
-git clone https://github.com/Coff0xc/agentharbor.git
-cd agentharbor
+git clone https://github.com/Coff0xc/sahara.git
+cd sahara
 go test ./...
-go build -o dist/agentharbor ./cmd/agentharbor
-./dist/agentharbor version
+go build -o dist/sahara ./cmd/sahara
+./dist/sahara version
 ```
 
-Linux / macOS / Windows 预编译包在 [Releases](https://github.com/Coff0xc/agentharbor/releases)。
+Linux / macOS / Windows 预编译包在 [Releases](https://github.com/Coff0xc/sahara/releases)。
 
 不对外监听的合成检查：
 
@@ -97,9 +97,9 @@ go run ./eval/credential-chain-demo
 镜像和密钥文件：
 
 ```bash
-docker build -t agentharbor:2.10.1 .
+docker build -t sahara:2.10.1 .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
-  agentharbor:2.10.1 init --output hub.env
+  sahara:2.10.1 init --output hub.env
 chmod 600 hub.env
 ```
 
@@ -112,21 +112,21 @@ chmod 600 hub.env
 ## 命令
 
 ```
-agentharbor init [--output .env]
-agentharbor serve control|sensor|terminal|agent|access|publicai|gateway
-agentharbor scenario generate --spec FILE --output DIR
-agentharbor backup DESTINATION
-agentharbor restore SOURCE
-agentharbor verify-report REPORT.json
-agentharbor version
+sahara init [--output .env]
+sahara serve control|sensor|terminal|agent|access|publicai|gateway
+sahara scenario generate --spec FILE --output DIR
+sahara backup DESTINATION
+sahara restore SOURCE
+sahara verify-report REPORT.json
+sahara version
 ```
 
-完整列表：`agentharbor help`。
+完整列表：`sahara help`。
 
 调查包在**中心**（或已有审计密钥的机器）上校验。不要把审计密钥寄出去。
 
 ```bash
-./agentharbor verify-report investigation.json
+./sahara verify-report investigation.json
 ```
 
 HMAC 只说明导出后没被改。不说明“这是真 AI”。
@@ -144,8 +144,8 @@ HMAC 只说明导出后没被改。不说明“这是真 AI”。
 ## 目录
 
 ```
-cmd/agentharbor     中心 / 探针 / CLI
-cmd/ah-gateway      额外网关
+cmd/sahara          中心 / 探针 / CLI
+cmd/sahara-gateway  额外网关
 internal/           产品代码（不是对外 Go API）
 deploy/             compose、nftables、provision
 docs/               架构、协议、升级

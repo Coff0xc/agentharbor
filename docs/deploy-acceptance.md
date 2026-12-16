@@ -12,7 +12,7 @@
    写入每台节点的 `node.env`，权限 600；旧节点必须手工补，新注册节点自动获得。
 5. **逐节点升级**：先升一台，`01-build.sh` 产物一致；`docker compose up -d --wait`。
 6. **单节点验证**：
-   - `agentharbor version` = 2.10.0；
+   - `sahara version` = 2.10.0；
    - 启动日志无 `correlation_key_fallback`；
    - 一次真实 SSH 登录 + 一次 `/v1/chat/completions`；
    - `/api/v1/events/{id}/chain` 返回 `key_scheme=derived_v1`、`complete=true`。

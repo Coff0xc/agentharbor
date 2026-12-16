@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-title: AgentHarbor
+title: Sahara
 message: If you use this software, please cite it as below.
 type: software
 authors:
   - name: Coff0xc
     website: https://github.com/Coff0xc
-repository-code: https://github.com/Coff0xc/agentharbor
+repository-code: https://github.com/Coff0xc/sahara
 license: AGPL-3.0
 version: 2.10.1
 date-released: "2026-11-30"

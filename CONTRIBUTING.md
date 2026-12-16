@@ -1,4 +1,4 @@
-# Contributing to AgentHarbor
+# Contributing to Sahara
 
 Thank you for your interest.
 
@@ -11,7 +11,7 @@ Read [LEGAL.md](LEGAL.md) and [SECURITY.md](SECURITY.md) before you send a patch
 - Do not contribute visitor traffic, investigation packs, credentials, or host lists from a real deployment.
 - Do not add modules whose only purpose is to attack a named third-party production service.
 - Do not file public issues that include live 0-days against third-party products; use their disclosure channel.
-- Vulnerabilities **in AgentHarbor** go through [SECURITY.md](SECURITY.md), not a public issue.
+- Vulnerabilities **in Sahara** go through [SECURITY.md](SECURITY.md), not a public issue.
 - Do not reintroduce Cowrie, Twisted, JA4+, or other components with non-BSD/MIT/Apache runtime licenses without an explicit license review in `docs/third-party.md`.
 
 ## Development
@@ -31,7 +31,7 @@ Optional:
 ```bash
 uv sync --locked --extra dev
 uv run --locked --extra dev ruff check src tests
-uv run --locked --extra dev mypy src/agentharbor
+uv run --locked --extra dev mypy src/sahara
 uv run --locked --extra dev pytest
 ```
 

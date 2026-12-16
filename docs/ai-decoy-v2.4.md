@@ -44,7 +44,7 @@ _ = handler // 交给有超时和 TLS 的监听器。
 
 示例只是 API 顺序，实际调用必须逐次处理 `err`。文件写入由 CLI 使用安全权限、无覆盖/原子替换完成。`LoadGateway` 最多读取 256 KiB，`LoadBundle` 最多读取 1 MiB，只接受常规文件；拒绝未知字段、重复字段和大小写别名、多文档、无效 UTF-8、过深嵌套。导入场景不是执行外部指令。
 
-`Bundle.Artifacts` 是投放材料，明确包含自有合成明文 key；不可当作网关配置或普通日志保存。`Bundle.Gateway()` 生成深拷贝的哈希配置。每个 placement 独立生成 256 bit 随机 key，形如 `sk-ah-…`，这个前缀明确表示项目自有格式；它不冒充官方有效凭据。网关目录仅保存 SHA-256 哈希以及稳定 credential ID。随机高熵 key 的哈希不是对用户密码的替代方案。
+`Bundle.Artifacts` 是投放材料，明确包含自有合成明文 key；不可当作网关配置或普通日志保存。`Bundle.Gateway()` 生成深拷贝的哈希配置。每个 placement 独立生成 256 bit 随机 key，形如 `sk-sahara-…`，这个前缀明确表示项目自有格式；它不冒充官方有效凭据。网关目录仅保存 SHA-256 哈希以及稳定 credential ID。随机高熵 key 的哈希不是对用户密码的替代方案。
 
 生成的配置保留一致的项目名、角色、model、base URL；同一场景各投放位置有不同 key。`LoadBundle` 验证每份内容与所属 placement、credential、token 哈希和规范模板完全一致，拒绝交换 key、变更目标、添加脚本或多余内容。它不提供任意脚本模板。
 
@@ -103,14 +103,14 @@ SSH host key 指纹应从已有可信的管理连接或离线配置取得；不�
 
 未提供 Web 清单时，该路径明确标为 skipped；SSH 路径成功仍可能得到整体 passed。因此整体成功只代表输出中实际执行的路径，不能表述为所有投放位置已验收。没有任何发现路径成功时整体失败。该脚本不查询管理证据、不验证出站隔离，也不验证主机重启后的持续性，需配合部署验收和证据关联检查。
 
-输出只有脱敏 JSON，包括 `run_id`、`test_traffic=true`、步骤状态、耗时、固定错误码以及 chat 响应 ID。HTTP User-Agent 为 `AgentHarbor-Acceptance/<run_id>`，测试消息也携带 run ID。标记不等于产品已自动排除统计，分析时须结合响应 ID、时间窗、来源和专门测试命令识别这些请求，不能计入真实攻击或 AI 识别样本。没有调用真实模型，脚本成功也不是 AI 识别精度的验证。
+输出只有脱敏 JSON，包括 `run_id`、`test_traffic=true`、步骤状态、耗时、固定错误码以及 chat 响应 ID。HTTP User-Agent 为 `Sahara-Acceptance/<run_id>`，测试消息也携带 run ID。标记不等于产品已自动排除统计，分析时须结合响应 ID、时间窗、来源和专门测试命令识别这些请求，不能计入真实攻击或 AI 识别样本。没有调用真实模型，脚本成功也不是 AI 识别精度的验证。
 
 ## 证据库恢复校验
 
 对 AI journal 的独立一致快照执行：
 
 ```sh
-agentharbor ai-verify --database /restore/aidecoy/ai-events.db
+sahara ai-verify --database /restore/aidecoy/ai-events.db
 ```
 
 原始 Fernet 证据密钥通过 `TRAP_AIDECOY_EVIDENCE_KEY` 的受限环境文件注入，不能作为命令行参数或打印到日志。命令以只读方式打开现有数据库，不创建缺失数据库或修改源文件权限；在同一读取快照内检查 SQLite 完整性、密钥校验标记、每条事件密文认证、payload SHA-256 和明文索引与解密事件的一致性。输出仅为成功计数或固定错误，缺钥、错误密钥和篡改均失败退出。

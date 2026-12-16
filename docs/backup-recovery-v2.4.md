@@ -1,6 +1,6 @@
 # 四服务生产备份与恢复验收
 
-本流程适用于当前单机 Docker 配置：中心、HTTP节点、SSH节点、AI诱饵各有独立数据卷，配置和密钥位于 `/opt/agentharbor/secrets`。新增脚本只在宿主本地操作，不发送文件或通知。本轮完成的是Windows本地合成数据测试；尚未运行真实Docker、systemd或生产恢复验收。
+本流程适用于当前单机 Docker 配置：中心、HTTP节点、SSH节点、AI诱饵各有独立数据卷，配置和密钥位于 `/opt/sahara/secrets`。新增脚本只在宿主本地操作，不发送文件或通知。本轮完成的是Windows本地合成数据测试；尚未运行真实Docker、systemd或生产恢复验收。
 
 ## 备份内容与一致性
 
@@ -20,7 +20,7 @@
 - 整个 `secrets` 目录，包括中心审计密钥、节点证据密钥、AI证据密钥、访问密码/哈希、场景bundle/gateway及投放关联文件。
 - SSH的 `ssh_host_ed25519_key`，若存在则包括兼容的 `terminal-state/lib/ssh_host_rsa_key`。
 - 当前 `deploy` 目录、`release.env`，以及存在的 `admin.env`、`current-release.txt`、`host-packages.txt`。
-- 默认从 `agentharbor-admin` 的 `https` 服务备份Caddy `/data` 卷，包含证书及ACME账户材料。仅在明确独立管理TLS恢复时才使用 `--skip-admin-tls`；遗漏会写进manifest。
+- 默认从 `sahara-admin` 的 `https` 服务备份Caddy `/data` 卷，包含证书及ACME账户材料。仅在明确独立管理TLS恢复时才使用 `--skip-admin-tls`；遗漏会写进manifest。
 - 每个文件的长度和SHA256、数据库版本/统计、捕获时间、四个卷名、同一应用镜像ID，以及整体时间区间。
 
 配置、密钥、SSH key和Caddy状态在开始复制及结束检查之间有变化会导致备份失败，保留 `.incomplete-*` 目录便于调查。失败目录不能用于恢复。脚本不删除旧备份、生产文件或卷，也不自动做保留期清理。
@@ -29,7 +29,7 @@
 
 ## 宿主集成
 
-将这两个文件一并放到 `/opt/agentharbor/deploy`：
+将这两个文件一并放到 `/opt/sahara/deploy`：
 
 ```text
 backup-production.py
@@ -39,19 +39,19 @@ backup_support.py
 检查目录权限后手工运行一次：
 
 ```sh
-sudo python3 /opt/agentharbor/deploy/backup-production.py
+sudo python3 /opt/sahara/deploy/backup-production.py
 ```
 
-默认根目录 `/opt/agentharbor`，输出为其 `backups` 子目录；可用 `--root`、`--output`、`--project`、`--admin-project` 覆盖。生产要求Linux root、Docker CLI与Python3；源数据库每个最多8 GiB，单个配置文件最多64 MiB，配置树最多256 MiB，单次SQLite快照默认限时120秒。根目录与输出父目录必须预先存在，脚本不会递归创建任意父路径。
+默认根目录 `/opt/sahara`，输出为其 `backups` 子目录；可用 `--root`、`--output`、`--project`、`--admin-project` 覆盖。生产要求Linux root、Docker CLI与Python3；源数据库每个最多8 GiB，单个配置文件最多64 MiB，配置树最多256 MiB，单次SQLite快照默认限时120秒。根目录与输出父目录必须预先存在，脚本不会递归创建任意父路径。
 
 手工备份和恢复验证通过后再启用定时任务：
 
 ```sh
-sudo install -m 0644 /opt/agentharbor/deploy/agentharbor-backup.service /etc/systemd/system/
-sudo install -m 0644 /opt/agentharbor/deploy/agentharbor-backup.timer /etc/systemd/system/
+sudo install -m 0644 /opt/sahara/deploy/sahara-backup.service /etc/systemd/system/
+sudo install -m 0644 /opt/sahara/deploy/sahara-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now agentharbor-backup.timer
-sudo systemctl list-timers agentharbor-backup.timer
+sudo systemctl enable --now sahara-backup.timer
+sudo systemctl list-timers sahara-backup.timer
 ```
 
 计划为每天03:20 UTC加最多15分钟随机延迟，错过后补运行。service以root执行、umask0077、仅允许AF_UNIX连接，不改变生产容器或防火墙。它需要Docker socket以及Docker本地卷读权限，不能仅凭unit中的限制认为它能安全运行任意不受信任脚本。请通过现有运维监控检查service失败、最近成功时间、剩余磁盘以及备份规模；脚本不外发告警。`Persistent=true`不意味着恢复演练自动执行。
@@ -63,9 +63,9 @@ sudo systemctl list-timers agentharbor-backup.timer
 示例中用实际备份ID、全新目标目录、从独立日志保存的manifest摘要替换占位值：
 
 ```sh
-sudo python3 /opt/agentharbor/releases/RELEASE/scripts/verify-backup.py \
-  --backup /opt/agentharbor/backups/backup-BACKUP_ID \
-  --destination /opt/agentharbor/restore-check-BACKUP_ID \
+sudo python3 /opt/sahara/releases/RELEASE/scripts/verify-backup.py \
+  --backup /opt/sahara/backups/backup-BACKUP_ID \
+  --destination /opt/sahara/restore-check-BACKUP_ID \
   --manifest-sha256 MANIFEST_SHA256
 ```
 

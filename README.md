@@ -1,13 +1,13 @@
-# AgentHarbor
+# Sahara
 
-[![CI](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/agentharbor/actions/workflows/verify.yaml)
-[![Release](https://img.shields.io/github/v/release/Coff0xc/agentharbor)](https://github.com/Coff0xc/agentharbor/releases)
+[![CI](https://github.com/Coff0xc/sahara/actions/workflows/verify.yaml/badge.svg)](https://github.com/Coff0xc/sahara/actions/workflows/verify.yaml)
+[![Release](https://img.shields.io/github/v/release/Coff0xc/sahara)](https://github.com/Coff0xc/sahara/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-red.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
 
 **中文：[README_ZH.md](README_ZH.md)**
 
-AgentHarbor is a **honeypot**. It pretends to be a small internal app — a website, an SSH box, optional MCP tools, and a fake OpenAI-compatible API. Visitors poke it. You get encrypted evidence you can export and check.
+Sahara is a **honeypot**. It pretends to be a small internal app — a website, an SSH box, optional MCP tools, and a fake OpenAI-compatible API. Visitors poke it. You get encrypted evidence you can export and check.
 
 It is **not** an AI detector. A request that hits `/v1/chat/completions` only means something spoke HTTP at a decoy.
 
@@ -42,7 +42,7 @@ Runtime image has **no** Python, Cowrie, Twisted, or host shell.
 
 Operators who can dedicate Linux VMs to deception and want **one investigation trail** across web, SSH, and fake model APIs — including “this planted key was later used on another node.”
 
-If you need a multi-protocol appliance with Elastic, use T-Pot. If you need a high-interaction SSH proxy to a real jail, look at Cowrie proxy mode. AgentHarbor is the middle: stateful decoys, encrypted evidence, small cluster.
+If you need a multi-protocol appliance with Elastic, use T-Pot. If you need a high-interaction SSH proxy to a real jail, look at Cowrie proxy mode. Sahara is the middle: stateful decoys, encrypted evidence, small cluster.
 
 ## How it is put together
 
@@ -80,14 +80,14 @@ The hub never shares disks with nodes. Nodes never hold the admin token or the a
 Install from source:
 
 ```bash
-git clone https://github.com/Coff0xc/agentharbor.git
-cd agentharbor
+git clone https://github.com/Coff0xc/sahara.git
+cd sahara
 go test ./...
-go build -o dist/agentharbor ./cmd/agentharbor
-./dist/agentharbor version
+go build -o dist/sahara ./cmd/sahara
+./dist/sahara version
 ```
 
-Binaries for Linux / macOS / Windows are on [Releases](https://github.com/Coff0xc/agentharbor/releases).
+Binaries for Linux / macOS / Windows are on [Releases](https://github.com/Coff0xc/sahara/releases).
 
 Synthetic checks (no public listener):
 
@@ -99,9 +99,9 @@ go run ./eval/credential-chain-demo
 Image and secrets file:
 
 ```bash
-docker build -t agentharbor:2.10.1 .
+docker build -t sahara:2.10.1 .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
-  agentharbor:2.10.1 init --output hub.env
+  sahara:2.10.1 init --output hub.env
 chmod 600 hub.env
 ```
 
@@ -114,21 +114,21 @@ Same `TRAP_CORRELATION_KEY` on every node if you want one chain for a planted se
 ## CLI
 
 ```
-agentharbor init [--output .env]
-agentharbor serve control|sensor|terminal|agent|access|publicai|gateway
-agentharbor scenario generate --spec FILE --output DIR
-agentharbor backup DESTINATION
-agentharbor restore SOURCE
-agentharbor verify-report REPORT.json
-agentharbor version
+sahara init [--output .env]
+sahara serve control|sensor|terminal|agent|access|publicai|gateway
+sahara scenario generate --spec FILE --output DIR
+sahara backup DESTINATION
+sahara restore SOURCE
+sahara verify-report REPORT.json
+sahara version
 ```
 
-Full list: `agentharbor help`.
+Full list: `sahara help`.
 
 Verify an investigation pack **on the hub** (or a host that already has the audit key). Do not ship the audit key out.
 
 ```bash
-./agentharbor verify-report investigation.json
+./sahara verify-report investigation.json
 ```
 
 HMAC means the file was not altered after export. It does not mean the event is “real AI.”
@@ -146,8 +146,8 @@ Treat packs as forensic files. They can contain visitor IPs.
 ## Repository
 
 ```
-cmd/agentharbor     control / sensors / CLI
-cmd/ah-gateway      extra gateway binary
+cmd/sahara          control / sensors / CLI
+cmd/sahara-gateway  extra gateway binary
 internal/           product code (not a public Go API)
 deploy/             compose, nftables, provision
 docs/               architecture, protocols, upgrades

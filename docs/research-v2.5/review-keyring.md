@@ -2,7 +2,7 @@
 
 日期：2026-11-29。审阅基线为 `652d7b8` 上尚未提交的 schema-8/keyring 改动。首次审阅只读；确认缺陷后由主任务授权修复第 2、3 项，主任务修复第 1 项。未提交或部署。没有重复运行全库测试。
 
-复现使用 Go `-overlay` 将临时测试映射到 `internal/app`、`internal/nodes`、`internal/control`，不改运行源码。测试只创建临时数据库，使用合成密钥和示例地址。复现临时目录为 `C:/Users/coff0/AppData/Local/Temp/agentharbor-keyring-review-782c5a8f98be43e89975b99eb3ec5257`。
+复现使用 Go `-overlay` 将临时测试映射到 `internal/app`、`internal/nodes`、`internal/control`，不改运行源码。测试只创建临时数据库，使用合成密钥和示例地址。复现临时目录为 `C:/Users/coff0/AppData/Local/Temp/sahara-keyring-review-782c5a8f98be43e89975b99eb3ec5257`。
 
 ## 1. P1：keyring 恢复校验曾跳过节点实际配置密钥
 
@@ -66,4 +66,4 @@ CONFIRMED route=agent-evidence swapped_event_accepted=true
 go test ./internal/nodes ./internal/investigation ./internal/control -run 'TestEvidenceRotationRejectsCorruptKeyringWithoutMutation|TestHistoricalEvidenceAndReportRejectBindingMismatch|TestAgentHistoricalEvidenceRejectsBindingMismatch|TestRotatedEvidenceHistoricalReadsAndQueuedHTTPSSH|TestEvidenceKeyRebindForLegacyNodeIsAtomic|TestEvidenceRotationConcurrentVersionAndStorageFailure|TestEvidenceHistoryBoundedWrappedAndSurvivesRestartRevocation' -count=1
 ```
 
-另以已有 `.local/ci-v24/agentharbor.exe` 作为 `AGENTHARBOR_LEGACY_BINARY`，实际执行 `TestSourceRulesLegacyReleaseRefusesKeyringSchema` 通过，未跳过。该测试确认旧程序拒绝 schema 8 后，新程序仍可重新打开并读到原记录。没有运行生产恢复或实际灾难切换。
+另以已有 `.local/ci-v24/sahara.exe` 作为 `SAHARA_LEGACY_BINARY`，实际执行 `TestSourceRulesLegacyReleaseRefusesKeyringSchema` 通过，未跳过。该测试确认旧程序拒绝 schema 8 后，新程序仍可重新打开并读到原记录。没有运行生产恢复或实际灾难切换。

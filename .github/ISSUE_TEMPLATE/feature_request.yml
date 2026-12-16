@@ -6,7 +6,7 @@ body:
     id: description
     attributes:
       label: Feature description
-      description: What should AgentHarbor do that it does not do today?
+      description: What should Sahara do that it does not do today?
     validations:
       required: true
   - type: dropdown

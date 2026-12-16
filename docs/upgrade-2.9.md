@@ -50,7 +50,7 @@ openssl rand -hex 32
 1. 写入 `TRAP_CORRELATION_KEY`，保持 600 权限。
 2. 拉取 2.9 镜像，`docker compose ... up -d --wait`。
 3. 验证：
-   - `agentharbor version` → 2.9.x；
+   - `sahara version` → 2.9.x；
    - 启动日志无 `correlation_key_fallback` warning；
    - 用测试凭据登录一次 SSH / 调一次 `/v1/chat/completions`；
    - `GET /api/v1/events/{event_id}/chain` 返回 `key_scheme=derived_v1`。

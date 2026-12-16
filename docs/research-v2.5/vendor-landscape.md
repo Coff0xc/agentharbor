@@ -73,7 +73,7 @@ AWS API key Token的用户发行、安全检查已迁入私有仓库，缺`CANAR
 
 ### T-Pot：管理/采集分离适合参考，平台资源和默认外送不适合直接合入
 
-[README](https://github.com/telekom-security/tpotce/blob/9c3ae4aea976a63ef1f655598a4383c0cb7e140c/README.md)给出Hive 16GB RAM/256GB SSD、Sensor 8GB/128GB SSD的部署建议，Sensor日志默认保留30天，并说明默认向社区提交数据。它是聚合多种蜜罐和Elastic的完整平台，不能拿其资源数字与单个AgentHarbor服务直接比较。
+[README](https://github.com/telekom-security/tpotce/blob/9c3ae4aea976a63ef1f655598a4383c0cb7e140c/README.md)给出Hive 16GB RAM/256GB SSD、Sensor 8GB/128GB SSD的部署建议，Sensor日志默认保留30天，并说明默认向社区提交数据。它是聚合多种蜜罐和Elastic的完整平台，不能拿其资源数字与单个Sahara服务直接比较。
 
 [Sensor输出流水线](https://github.com/telekom-security/tpotce/blob/9c3ae4aea976a63ef1f655598a4383c0cb7e140c/docker/elk/logstash/dist/http_output.conf)从多个本地日志读取、统一源地址/端口/类型等字段，再以TLS/Basic Auth发送JSON批次到Hive；保留日志与上送分离值得学。同文件对解析失败采用drop，当前读取的Logstash配置没有显式启用持久队列；未进行断网/崩溃实验，不能称其端到端无损。
 

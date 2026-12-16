@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to AgentHarbor are documented here.
+All notable changes to Sahara are documented here.
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers are the `control.Version` string in `internal/control/server.go`.
@@ -15,6 +15,7 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 ### Changed
 
 - Relicensed the public tree from MIT to **AGPL-3.0**.
+- Renamed the project to **Sahara** across the Go module, Python package, CLI, images, environment variables, metrics, wire headers, and deployment paths. Existing investigation packs, AI journals, and live deployments require migration.
 
 ### Fixed
 
@@ -34,7 +35,7 @@ First public source release.
 
 ### Changed
 
-- Runtime version string set to `2.10.1`. Default compose image tag `agentharbor:2.10.1`.
+- Runtime version string set to `2.10.1`. Default compose image tag `sahara:2.10.1`.
 - Operator docs rewritten without deployment hostnames or addresses.
 
 ### Security

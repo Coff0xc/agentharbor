@@ -1,6 +1,6 @@
 # 源码、兼容基线与发布范围
 
-当前运行入口是 Go `cmd/agentharbor`，Docker 构建上下文采用允许列表，仅包含 Go 构建所需文件。Python 1.2 的 `src/agentharbor`、`tests`、`pyproject.toml`、`uv.lock` 和 `requirements.lock` 保留为数据、协议与回滚兼容基线：CI 使用锁定环境运行它们，`tests/test_go_migration.py` 会实际启动 Python 中心，验证旧数据库、凭据、证据、审计链和节点补传。不能因为这些文件不进入当前镜像就删除。
+当前运行入口是 Go `cmd/sahara`，Docker 构建上下文采用允许列表，仅包含 Go 构建所需文件。Python 1.2 的 `src/sahara`、`tests`、`pyproject.toml`、`uv.lock` 和 `requirements.lock` 保留为数据、协议与回滚兼容基线：CI 使用锁定环境运行它们，`tests/test_go_migration.py` 会实际启动 Python 中心，验证旧数据库、凭据、证据、审计链和节点补传。不能因为这些文件不进入当前镜像就删除。
 
 `cowrie-requirements.lock` 是原 1.1 依赖解析记录，生成源 `upstream/cowrie` 已不由仓库跟踪，当前构建、CI 与运行代码没有引用它。保留它供历史制品核查，不用于安装当前版本依赖。被 Git 忽略的本地研究副本、缓存和 `.local/` 运维材料不属于发布源码，也不是可据此删除的仓库代码。
 
@@ -9,7 +9,7 @@
 在 Git 工作副本中运行：
 
 ```sh
-python scripts/package-source.py --output /restricted/releases/agentharbor-source.tar.gz
+python scripts/package-source.py --output /restricted/releases/sahara-source.tar.gz
 ```
 
 打包使用 Git 跟踪清单和明确目录范围，读取这些文件当前工作副本的内容。新源码须先纳入 Git 跟踪，否则不会进入发布包。未跟踪配置和其他本地文件不会因为放在 `deploy/`、`scripts/` 等目录而进入归档；常见密钥、环境文件、数据库和缓存路径即使误入跟踪清单也会被拒绝。仍需审查拟提交文件的内容，文件名检查不等于秘密扫描。

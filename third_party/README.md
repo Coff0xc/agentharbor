@@ -1,6 +1,6 @@
 # Third-party notices
 
-Go module graph notices retained for AgentHarbor 2.0.0. License files are reproduced without modification; the graph includes build and test dependencies.
+Go module graph notices retained for Sahara 2.0.0. License files are reproduced without modification; the graph includes build and test dependencies.
 
 | Module | Version | Notices |
 | --- | --- | --- |

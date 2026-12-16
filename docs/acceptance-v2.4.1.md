@@ -1,12 +1,12 @@
 # 2.4.1 质量修复发布验收
 
-2026-11-29（America/Los_Angeles）完成本地审计、修复、提交、Linux 构建及公网单机升级。代码提交 `bc43441`，部署目录 `/opt/agentharbor/releases/2.4.1-bc43441`。具体缺陷、删除范围和测试边界见 [质量报告](quality-v2.4.1.md)。
+2026-11-29（America/Los_Angeles）完成本地审计、修复、提交、Linux 构建及公网单机升级。代码提交 `bc43441`，部署目录 `/opt/sahara/releases/2.4.1-bc43441`。具体缺陷、删除范围和测试边界见 [质量报告](quality-v2.4.1.md)。
 
 ## 固定制品
 
 - 源码包：253 个 Git 跟踪文件，519516 字节，SHA256 `4fed83649e59ed0654448a186b844e95558e1b95c2f3cd29bbccaaf8d7dda567`。
 - 运行镜像 ID：`sha256:f459770f103c0628d4b2c8542c04ba082f8c41a5d4385ad4ec158c9566da5da6`。四个应用容器及独立访问门禁使用同一固定 ID；不是可变标签。
-- CLI 实测 `agentharbor 2.4.1`；7 个容器均 healthy。源码包、镜像、数据库结构的改动均可追溯，当前 schema 没有迁移。
+- CLI 实测 `sahara 2.4.1`；7 个容器均 healthy。源码包、镜像、数据库结构的改动均可追溯，当前 schema 没有迁移。
 
 ## 实际验证
 

@@ -1,6 +1,6 @@
 # Operator cookbook
 
-How to run AgentHarbor on **your** machines. Replace `HUB_HOST` with a hostname
+How to run Sahara on **your** machines. Replace `HUB_HOST` with a hostname
 you administer. This file never names a live deployment.
 
 ## 0. Prove it on the build machine
@@ -73,7 +73,7 @@ Do not publish `9000`, ingest admin APIs, or metrics without authentication.
 ```bash
 docker compose --env-file hub.env -f deploy/compose.hub.yaml ps
 docker logs <control-container> --tail 50
-docker exec <control-container> /agentharbor version
+docker exec <control-container> /sahara version
 OUT=eval/deploy-acceptance/out ./eval/deploy-acceptance/02-migrate.sh
 ```
 
@@ -83,7 +83,7 @@ Schema 8 → 11 notes: [upgrade-2.9.md](upgrade-2.9.md).
 ## 5. New scenario (short)
 
 ```bash
-go run ./cmd/agentharbor scenario generate --spec spec.json --output out/
+go run ./cmd/sahara scenario generate --spec spec.json --output out/
 # Copy out/bundle.json onto each node; set TRAP_SCENARIO_BUNDLE
 # Register the node at the hub; keep TRAP_CORRELATION_KEY identical across the cluster
 ```

@@ -1,6 +1,6 @@
 # 2.5.0 调研、强化与生产验收
 
-2026-11-29（America/Los_Angeles）完成 3 组并行研究/实现、交叉复审、本地验证、Linux 制品测试、候选迁移验证和公网单机升级。运行代码提交 `3b70ec4`，生产目录 `/opt/agentharbor/releases/2.5.0-3b70ec4`；当前 CLI 实测 `agentharbor 2.5.0`，7 个容器均 healthy。
+2026-11-29（America/Los_Angeles）完成 3 组并行研究/实现、交叉复审、本地验证、Linux 制品测试、候选迁移验证和公网单机升级。运行代码提交 `3b70ec4`，生产目录 `/opt/sahara/releases/2.5.0-3b70ec4`；当前 CLI 实测 `sahara 2.5.0`，7 个容器均 healthy。
 
 功能与缺口见 [综合评估](research-v2.5/assessment.md)、[21 项能力矩阵](research-v2.5/function-coverage.md)，具体变更见 [发布说明](release-v2.5.md)。本轮没有把检测器未命中当作不可识别证明，也没有把自测流量当作 AI 攻击样本。
 

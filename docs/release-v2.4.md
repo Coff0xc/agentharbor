@@ -1,4 +1,4 @@
-# AgentHarbor v2.4 发布与回滚说明
+# Sahara v2.4 发布与回滚说明
 
 v2.4 的第一版交付是 SSH／Web 配置诱饵到受控 AI API 的可观测路径，以及 SSH 证据队列的容量与重试改进。它能将合成凭据的使用关联到场景、版本和投放位置。本文描述源码已实现的行为与发布步骤；发布必须另附目标宿主的验收结果、镜像摘要和备份记录，不能把 CI 或本文当作生产验收证明。
 
@@ -31,7 +31,7 @@ v2.4 的第一版交付是 SSH／Web 配置诱饵到受控 AI API 的可观测�
 | AI API 入口 | HTTPS 8443 | Caddy 仅代理支持的 AI 路由 |
 | control／AI 上游 | 宿主 `127.0.0.1:9000`／`127.0.0.1:9083` | 不直接开放公网 |
 
-`control`、`sensor` 和 `terminal` 位于 `br-ah-public`；`aidecoy` 独占 `br-ah-ai`，不通过网络向中心送证据。中心以只读卷读取 AI journal。运行容器使用非 root、只读根文件系统、资源上限和禁止提权配置，但 public 网桥中的服务并非逐服务网络隔离。
+`control`、`sensor` 和 `terminal` 位于 `br-sah-public`；`aidecoy` 独占 `br-sah-ai`，不通过网络向中心送证据。中心以只读卷读取 AI journal。运行容器使用非 root、只读根文件系统、资源上限和禁止提权配置，但 public 网桥中的服务并非逐服务网络隔离。
 
 出口边界依赖宿主 nftables、Docker 启动顺序以及显式 DNS 设置；仅复制 Compose 不等于完成隔离。改变桥名、网段、代理位置或启用 IPv6 后必须重新验收。停止或替换防火墙前先停止诱捕服务，避免运行中的容器失去出口限制。详见 [单机部署复核](production-review-v2.4.md)。
 
@@ -41,7 +41,7 @@ v2.4 的第一版交付是 SSH／Web 配置诱饵到受控 AI API 的可观测�
 
 | 配置 | 本版要求／默认值 |
 | --- | --- |
-| `AGENTHARBOR_IMAGE`、`TRAP_ACCESS_IMAGE` | 发布时固定到已验证镜像 digest；standalone／admin 的默认 tag 为 `agentharbor:2.4.0` |
+| `SAHARA_IMAGE`、`TRAP_ACCESS_IMAGE` | 发布时固定到已验证镜像 digest；standalone／admin 的默认 tag 为 `sahara:2.4.0` |
 | `TRAP_SCENARIO_DIR` | standalone 必填，完整编译场景目录的绝对路径 |
 | `TRAP_HUB_ENV_FILE`、`TRAP_NODE_ENV_FILE`、`TRAP_AI_ENV_FILE` | 分别为中心、采集节点、AI 证据配置文件；与 Compose 的 `--env-file` 插值文件不同 |
 | `TRAP_AIDECOY_EVIDENCE_KEY` | 独立 Fernet key；中心读证据与 AI 写证据使用同一值，单独备份 |
@@ -69,7 +69,7 @@ AI CLI 的 `--max-events` 默认 100000，standalone 也显式设为 100000。�
 
 ## 初次部署与已有安装升级
 
-初次部署辅助入口是 `deploy/bootstrap-host.sh` 和 `deploy/provision-production.py`。它们面向专用 Debian 主机；provision 需要 Python bcrypt、Docker 和 nftables。安装包来源、宿主已有规则和软件冲突需按实际环境复核。provision 会写 `/opt/agentharbor`、配置宿主规则并启动服务，不是供任意已有主机直接重跑的通用升级器。
+初次部署辅助入口是 `deploy/bootstrap-host.sh` 和 `deploy/provision-production.py`。它们面向专用 Debian 主机；provision 需要 Python bcrypt、Docker 和 nftables。安装包来源、宿主已有规则和软件冲突需按实际环境复核。provision 会写 `/opt/sahara`、配置宿主规则并启动服务，不是供任意已有主机直接重跑的通用升级器。
 
 provision 接受 `--release`、`--image`、`--host`，应传已验证源码发布目录、固定镜像摘要和实际 TLS 主机名／IP。默认生成 `northstar` 场景，角色为 `ops`、`portal`、`inference`，凭据有效期 90 天；这不会自动仿真客户真实业务。先准备场景和一致性评审，再确认投放内容。
 
@@ -89,10 +89,10 @@ provision 接受 `--release`、`--image`、`--host`，应传已验证源码发�
 默认生产目录的配置解析命令为：
 
 ```sh
-docker compose --env-file /opt/agentharbor/release.env \
-  -f /opt/agentharbor/deploy/compose.standalone.yaml config --quiet
-docker compose --env-file /opt/agentharbor/admin.env \
-  -f /opt/agentharbor/deploy/compose.admin.yaml config --quiet
+docker compose --env-file /opt/sahara/release.env \
+  -f /opt/sahara/deploy/compose.standalone.yaml config --quiet
+docker compose --env-file /opt/sahara/admin.env \
+  -f /opt/sahara/deploy/compose.admin.yaml config --quiet
 ```
 
 用 `config --quiet` 避免把展开后的环境秘密输出到日志。单纯校验成功不表示启动或隔离成功。
@@ -117,10 +117,10 @@ python3 scripts/verify-scenario.py \
 
 ## 备份与回滚
 
-中心 CLI 为 `agentharbor backup DESTINATION`，AI journal CLI 为：
+中心 CLI 为 `sahara backup DESTINATION`，AI journal CLI 为：
 
 ```sh
-agentharbor ai-backup --database /path/to/ai-events.db --output /restricted/NEW-backup.db
+sahara ai-backup --database /path/to/ai-events.db --output /restricted/NEW-backup.db
 ```
 
 AI 命令从环境读取原 `TRAP_AIDECOY_EVIDENCE_KEY`，输出文件必须不存在。应由受限部署环境注入密钥，不把值写在命令行或报告。快照包含已提交 WAL 数据；复制活动 `.db` 文件不能替代一致备份。一次 AI 快照也不等于整个系统备份：中心数据库、HTTP／SSH outbox、SSH host key、全部 env／证据密钥、场景文件、发布映射、配置和镜像清单都需保留。多存储业务一致恢复需暂停新写入并记录各检查点。

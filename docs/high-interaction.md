@@ -30,9 +30,9 @@ on the Go terminal.
 ## Host wiring
 
 - Guest `10.77.0.2/24`, host tap `10.77.0.1`
-- nft `ah_hivm`: guest may only open `10.77.0.1:19084` (publicai) and
+- nft `sahara_hivm`: guest may only open `10.77.0.1:19084` (publicai) and
   `10.77.0.1:19091` (HMAC ingest). No other egress.
-- `ah-guest` tails `auth.log` / nginx access and POSTs signed events. Forged
+- `sahara-guest` tails `auth.log` / nginx access and POSTs signed events. Forged
   MACs are rejected.
 
 ## Build / run (staging)

@@ -14,12 +14,12 @@
 | 内部 Agent 动作队列被拒绝时，心跳被动作重放阻塞。 | [Agent 网关](../internal/agentgateway/gateway.go) 先发送心跳，成功立即更新最近同步时间，再重放动作。503 等可重试失败继续返回错误并保留队列；本轮心跳成功时，后台循环保持 5 秒间隔。清队后补发待发送量变化的心跳。 | 待发送量非零仍使本地健康状态降级，不能用成功心跳掩盖交付失败。前置心跳失败时仍停止该轮重放。Agent 动作保留自己的单队列，400/409/422 仍按原契约转入 deadletter，未增加双通道或单记录延期；在途请求沿用 `LLMTimeout + 4s` 的客户端超时。 |
 | 无认证连接持续产生阶段记录，自检连接也形成采集噪声。 | [连接准入](../internal/terminal/server.go) 在生成 `connected` 前，按来源每分钟最多接纳 `TRAP_REQUESTS_PER_MINUTE` 个连接的阶段记录；已接纳连接保留后续阶段。[terminal-health](../internal/app/run.go) 默认读取新鲜的交付与监听快照，显式 `--check-banner` 才连接访客端口。 | 阶段限流只停止该连接的阶段采集，原暂停、封禁、认证与连接上限检查仍执行。主动 banner 诊断和其他 loopback 连接仍按普通访客采集。 |
 | 同一代理出口后的多个节点共用中心限流预算，某节点可耗尽连接阶段容量。 | [中心限流](../internal/control/server.go) 在鉴权前按 TCP 对端和路径提供整个节点群的入口预算，鉴权后按节点和路径分配预算，不信任转发 IP。每节点阶段上限为 `min(MaxEvents, max(MaxEvents / max(MaxNodes, 1), 3))`，与全局阶段上限在[同一写事务](../internal/store/ssh_lifecycle.go)检查；相同 UUID、相同内容的重试在容量检查前返回成功。 | 入口预算按 TCP 对端共享，单个出口仍有总限额；边缘 Nginx 原有限流继续生效。节点份额由配置的 `MaxNodes` 决定，只有一个活跃节点时也可能先达到自身份额。到容量上限返回 503 和 `Retry-After: 60`，不删除既存记录。 |
-| 原始命令有输入上限，但变量可以跨语句累积，再在单条命令中大量展开。 | Go [Shell](../internal/terminal/shell.go) 和 Python [兼容实现](../src/agentharbor/shell.py) 在追加片段前检查 UTF-8 字节预算：单词元展开最多 8192 字节，一次 `Execute` 累计最多 65536 字节，含实际执行的组合语句、管道和重定向路径。环境变量单值最多 4096 字节，键和值合计最多 16384 字节，保留原 32 键上限；CWD 最多 256 字节。命令引发的环境写入共用检查，`cd` 拒绝时同时保留原 CWD 和 `PWD`。 | 展开超限返回状态 2，环境或 CWD 状态更新超限返回状态 1；拒绝的赋值保留旧值，之前已完成的语句保留原顺序语义。Python 原本不支持裸赋值，继续返回 127。该实现仍是受限仿真 Shell。 |
+| 原始命令有输入上限，但变量可以跨语句累积，再在单条命令中大量展开。 | Go [Shell](../internal/terminal/shell.go) 和 Python [兼容实现](../src/sahara/shell.py) 在追加片段前检查 UTF-8 字节预算：单词元展开最多 8192 字节，一次 `Execute` 累计最多 65536 字节，含实际执行的组合语句、管道和重定向路径。环境变量单值最多 4096 字节，键和值合计最多 16384 字节，保留原 32 键上限；CWD 最多 256 字节。命令引发的环境写入共用检查，`cd` 拒绝时同时保留原 CWD 和 `PWD`。 | 展开超限返回状态 2，环境或 CWD 状态更新超限返回状态 1；拒绝的赋值保留旧值，之前已完成的语句保留原顺序语义。Python 原本不支持裸赋值，继续返回 127。该实现仍是受限仿真 Shell。 |
 | 文本字段分别受限，但 JSON 转义后仍可能超出加密证据信封。 | [证据封装](../internal/evidence/evidence.go) 按序列化后的 JSON 字节控制明文不超过 10687 字节，使 Fernet 封装保持在既有 14336 字节上限内。必要时逐步裁剪最大的显示文本，在摘要附加 ` [capture text clipped]`，裁剪 stdout/stderr 时设置 `output_truncated`；复制调用方的终端对象后再处理。 | UUID、节点、协议、原输入散列、证据版本和时间等绑定字段不变。裁剪后的显示文本不能恢复原文；此裁剪不等于原命令被拒绝，不伪设 `input_rejected`。 |
 | 总览只展示中心默认配置，难以判断节点覆盖、模型、Agent 和通知的真实状态。 | [runtime_status](../internal/control/runtime_status.go) 与[节点列表](../internal/nodes/registry.go) 返回节点生效策略及其来源，区分 HTTP/SSH 在线、可选 Agent 心跳、允许范围、动作、待发送量、有效 HTTP 诱饵及发现开关、连接器审批与投递。[总览](../internal/control/admin.go) 保留 `model.enabled`，增加同一配置判定的 `configured` 和进程累计成功、失败、跳过计数。 | 在线节点要求 HTTP 与 SSH 均在 90 秒内心跳，吊销节点不计在线或参与有效策略汇总。模型“已配置”不证明调用成功，Agent 心跳不证明有动作，公开发现路径不证明客户端读取，连接器存在不证明已投递。 |
 | 分散记录难以看出同来源的重复访问和完全相同命令，连接阶段又容易被混入交互量。 | 新增管理员 [activity-groups 接口](../internal/control/activity.go)，在[同一读取事务](../internal/store/activity.go)分别返回来源组和重复命令组。普通事件计交互，连接阶段只贡献连接数；来源规则在分页前应用。命令指纹仅在中心验证证据的事件、节点和协议绑定后，从原输入散列派生带域分隔的 HMAC，再写入独立 `event_commands` 索引。 | 窗口按中心入库时间计算，旧命令不回填。来源组不代表同一操作者，完全相同输入不代表语义相同或 AI 身份。接口不返回原始 IP、命令、未经 HMAC 处理的输入散列或密文。 |
 
-交付诊断继续沿用现有错误返回、日志和健康输出。[节点健康](../internal/sensor/runtime.go) 新增两个通道、延期条数、延期次数合计和状态码分布；状态码 0 表示本地记录或密文无法解析。[SSH 阶段计数](../internal/sensor/ssh_lifecycle.go) 区分准入受限与持久化失败。[中心指标](../internal/control/health.go) 保留限流计数并增加 `agentharbor_ssh_lifecycle_capacity_refusals_total`。新增日志和统计不包含来源地址、命令或凭据。
+交付诊断继续沿用现有错误返回、日志和健康输出。[节点健康](../internal/sensor/runtime.go) 新增两个通道、延期条数、延期次数合计和状态码分布；状态码 0 表示本地记录或密文无法解析。[SSH 阶段计数](../internal/sensor/ssh_lifecycle.go) 区分准入受限与持久化失败。[中心指标](../internal/control/health.go) 保留限流计数并增加 `sahara_ssh_lifecycle_capacity_refusals_total`。新增日志和统计不包含来源地址、命令或凭据。
 
 ## 活动聚合的口径
 
@@ -58,7 +58,7 @@
 
 本次没有实现多证据密钥共存或历史密文重加密。[证据密钥轮换](../internal/nodes/registry.go)只替换节点当前的单个封装密钥并递增版本；中心随后只用新密钥校验和解密。轮换前需停止该节点的新接入、排空待发队列，并完成必要的取证导出；需要长期保留旧密文时，应按现有取证权限保管旧密钥和对应快照。否则旧密钥生成的待发记录可能持续被拒绝或延期，已入库旧密文也不能用新密钥读取。队列延期机制保留证据，但不能替代轮换迁移。
 
-[调查导出](../internal/investigation/investigation.go)继续使用 `agentharbor-investigation-v1`、SHA-256 和中心审计密钥的域分隔 HMAC。`verify-report` 需要**导出时原中心的审计密钥**；保管和恢复审计密钥是导出可验证性的运维前提，密钥不应作为普通报告附件分发。校验只证明导出后未被修改，不证明节点观测真实或来访者的 AI 身份。
+[调查导出](../internal/investigation/investigation.go)继续使用 `sahara-investigation-v1`、SHA-256 和中心审计密钥的域分隔 HMAC。`verify-report` 需要**导出时原中心的审计密钥**；保管和恢复审计密钥是导出可验证性的运维前提，密钥不应作为普通报告附件分发。校验只证明导出后未被修改，不证明节点观测真实或来访者的 AI 身份。
 
 导出包含敏感来源及受限脱敏内容；输入散列不能还原原文，SSH 证据不含登录凭据、逐键编辑或客户端收包确认，HTTP 正文不保存。IOC 仍是离线提取的未核实候选，没有 DNS 解析。`through` 只固定事件序号上限，各页摘要反映各次读取时状态；留存清理后缺失事件会明确计数，不补造记录。
 
@@ -69,7 +69,7 @@
 | 范围 | 实际命令与结果 |
 | --- | --- |
 | Go Shell 资源预算 | `go test ./internal/terminal -run 'TestShell(Environment\|Expansion\|CD)' -count=1`：新增回归先在原实现失败，修复后通过。`go test ./internal/terminal -count=1` 和 `go vet ./internal/terminal` 通过。测试只使用有界扩展输入，没有通过耗尽内存复现。 |
-| Python 兼容实现 | `uv run --locked --extra dev pytest tests/test_shell.py`：33 项通过，有一条既存 Starlette TestClient 弃用提示。`uv run --locked --extra dev ruff check src/agentharbor/shell.py tests/test_shell.py` 通过；`uv run --locked --extra dev mypy src/agentharbor` 通过，检查 20 个源文件。 |
+| Python 兼容实现 | `uv run --locked --extra dev pytest tests/test_shell.py`：33 项通过，有一条既存 Starlette TestClient 弃用提示。`uv run --locked --extra dev ruff check src/sahara/shell.py tests/test_shell.py` 通过；`uv run --locked --extra dev mypy src/sahara` 通过，检查 20 个源文件。 |
 | 中心、存储与证据 | `go test ./internal/control ./internal/store ./internal/evidence ./internal/engine ./internal/model -count=1`：五个包全部通过。覆盖活动分组与来源规则、24 小时入库窗口、管理员权限和参数、节点隔离及容量重试、JSON 转义后的证据边界等对应回归。 |
 | Agent 心跳与动作 | `go test ./internal/agentgateway -count=1` 和 `go vet ./internal/agentgateway` 通过。在 Dockerfile 固定的 Go 1.27.4 Linux 工具容器中执行 `go test -race -count=1 ./internal/agentgateway` 通过。回归覆盖先发心跳、动作 503 保留队列并健康降级、恢复后上报待发送量 0、前置心跳失败早退、动作失败后保持 5 秒同步间隔。 |
 | 记录拒绝与后续交付 | `go test ./internal/sensor -run TestPayloadRejectionsAreRetainedWithoutBlockingFollowingEvidence -count=20` 通过。409 用例在固定原记录的前序入队时间后验证延期保留与后续交付，避免依赖同时间戳 UUID 的排序。 |

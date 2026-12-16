@@ -9,13 +9,13 @@
 
 The supported product is the Go control plane, sensors, gateway, and deploy files in this repository. The Python tree under `src/` is a **1.2 migration oracle**, not a supported runtime.
 
-## Reporting a vulnerability in AgentHarbor
+## Reporting a vulnerability in Sahara
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
 Report privately:
 
-- GitHub Security Advisories: <https://github.com/Coff0xc/agentharbor/security/advisories/new>
+- GitHub Security Advisories: <https://github.com/Coff0xc/sahara/security/advisories/new>
 - Maintainer: [@Coff0xc](https://github.com/Coff0xc)
 
 Include:
@@ -35,7 +35,7 @@ Do **not** attach live visitor traffic, customer investigation packs, production
 
 ## Scope
 
-This policy covers AgentHarbor itself: `cmd/`, `internal/`, `deploy/`, container image, management UI, ingest TLS, evidence crypto, and CI.
+This policy covers Sahara itself: `cmd/`, `internal/`, `deploy/`, container image, management UI, ingest TLS, evidence crypto, and CI.
 
 It does **not** cover:
 
@@ -49,7 +49,7 @@ It does **not** cover:
 - Management (`9000`) binds loopback in the published compose files. Do not publish it.
 - Node ingest uses HTTPS and per-node tokens; the hub stores token **digests**.
 - Evidence is Fernet-encrypted with keys wrapped by the hub audit key. Losing the audit key loses readable history.
-- `agentharbor init` writes secrets to a file; it does not print them. Mode `600`.
+- `sahara init` writes secrets to a file; it does not print them. Mode `600`.
 - Decoy processes must not share a filesystem with business data. Compose is not a substitute for a dedicated VM and host nftables egress.
 - Investigation packs contain decrypted summaries and IOC strings. HMAC proves the file was not modified after export, not that the event was “real AI” or that a person is identified.
 - Do not commit `hub.env`, `node.env`, `*.pem`, scenario bundles with live planted keys, or database volumes.

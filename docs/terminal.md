@@ -59,7 +59,7 @@
 
 将 recording 设为 false 并重建该节点 terminal 后，新观测恢复 v1 摘要/散列格式，已存证据按原保留期保留。这个开关不启用旧内核。
 
-运行日志使用 INFO 表示启动与停止汇总，WARNING 表示会话停止或交付降级，ERROR 表示队列/存储不可用。中心 `/metrics` 的 `agentharbor_ssh_{connections,commands,rejected,errors}_reported` 为节点心跳上报的进程快照 gauge，不是中心累计计数器；90 秒无新心跳或节点吊销后不再输出。节点 `terminal-health.json` 保留同类统计及交付失败数，不含来源或输入。
+运行日志使用 INFO 表示启动与停止汇总，WARNING 表示会话停止或交付降级，ERROR 表示队列/存储不可用。中心 `/metrics` 的 `sahara_ssh_{connections,commands,rejected,errors}_reported` 为节点心跳上报的进程快照 gauge，不是中心累计计数器；90 秒无新心跳或节点吊销后不再输出。节点 `terminal-health.json` 保留同类统计及交付失败数，不含来源或输入。
 
 `terminal-health` 默认核对 30 秒内更新、队列已排空且监听仍运行的本地快照，不打开 SSH 连接。`--check-banner` 额外验证配置端口的 SSH banner，并产生普通访客连接阶段。快照另含 `queue` 调度统计、`lifecycle_rate_limited` 与 `lifecycle_capture_failures`；延期重试、连接阶段准入与回退行为见[连接记录说明](capture-completion.md)。
 
@@ -79,7 +79,7 @@
 
 1. 保存 1.1 镜像 digest，备份中心数据库和配置；停终端后备份节点 ssh-data 卷，包括待发队列和旧 host key。升级前确认中心审计密钥备份可用。
 2. 先将中心换为 1.2.0，保留原数据库与密钥，确认旧节点可继续接入；此时不需要同时升级所有节点。
-3. 将一个节点的 `AGENTHARBOR_IMAGE` 换为 `agentharbor:1.2.0`，按 README 的 Compose 命令重建。核对真实 SSH、HTTP/MCP 配置、心跳、队列与调查回放后逐节点扩展。
+3. 将一个节点的 `SAHARA_IMAGE` 换为 `sahara:1.2.0`，按 README 的 Compose 命令重建。核对真实 SSH、HTTP/MCP 配置、心跳、队列与调查回放后逐节点扩展。
 4. 新内核生成并持久化 `/data/ssh_host_ed25519_key`；若存在原 `/data/terminal-state/lib/ssh_host_rsa_key`，同时加载原 RSA 身份。旧主机密钥位于其他路径时，应先在受控环境迁入该路径；客户端首次协商新算法时仍可能需要更新可信 known_hosts。
 5. 节点回退：保留 1.2 中心，将失败节点恢复原镜像 digest，保留原数据卷和凭据；允许原 outbox 向 1.2 中心补传。SSH 虚拟写入本就不跨连接保留，无持久业务文件迁移。
 6. 中心回退：先停止接入和节点，保存 1.2 数据库与未交付队列作为取证资料，再恢复升级前 1.1 数据库及相应队列备份。1.1 不能解密新增 v2 记录，不能仅换镜像继续使用含 v2 证据的中心；回退快照后的新观测只存在另存的 1.2 取证资料中。

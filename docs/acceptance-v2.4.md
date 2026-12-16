@@ -1,4 +1,4 @@
-# AgentHarbor v2.4 验收记录
+# Sahara v2.4 验收记录
 
 记录日期：**2026-11-28（America/Los_Angeles）**。本轮已完成实际部署、宿主重启、重启前后隔离与场景路径验证、管理页面验证、离线备份恢复验证和定时任务安装。以下结论仅覆盖列出的检查；未执行项和首次失败保留在文末。原始证据统一保存在 [deployment-v2.4](evidence/deployment-v2.4/)，不包含访问密码、明文 API key、解密内容或完整备份。
 
@@ -8,12 +8,12 @@
 | --- | --- |
 | 源码提交 | `96cc6c35d833aa63eb6153dbb1af0a021729cbb1`（`96cc6c3`） |
 | 源码归档 SHA256 | `152681c9ce6624ded2d58fef09afc04dcf5389a192e40e8cf2477e5327dadbfc` |
-| 发布目录 | `/opt/agentharbor/releases/2.4.0-96cc6c3` |
+| 发布目录 | `/opt/sahara/releases/2.4.0-96cc6c3` |
 | 部署镜像 ID／manifest list digest | `sha256:3dd95aacfc65500f6200ad0b897027910d6a44cf0942f643489a72e9fca86ff4` |
 | 镜像 config digest | `sha256:1b7ef21a38ba4b7b9f950d640aacf40e2587a9c25d871620dc908f46f24fb894`；与上一行不同 |
 | 宿主 | Debian GNU/Linux 13（trixie）；重启后内核 `6.12.118+deb13-amd64` |
 | 运行时 | Docker CE 29.10.1；Compose plugin 5.8.1 |
-| Compose projects | `agentharbor-production`、`agentharbor-admin` |
+| Compose projects | `sahara-production`、`sahara-admin` |
 | 最终生产快照时间 | `2026-11-28T19:40:25.956506+00:00`（洛杉矶 11:40） |
 
 构建及运行身份分别见 [构建日志](evidence/deployment-v2.4/build-2.4.0-96cc6c3.log)和[生产快照](evidence/deployment-v2.4/production-acceptance.json)。镜像归档已保存到宿主之外并核对哈希；本轮未从该归档执行 `docker load` 恢复测试。
@@ -33,9 +33,9 @@ Linux 原始记录：[首轮失败](evidence/deployment-v2.4/linux-tests-2.4.0-9
 
 ## 生产部署与真实重启
 
-七个服务 `control`、`sensor`、`terminal`、`aidecoy`、`access`、`gateway`、`https` 均处于运行且 healthy 状态。前五个使用本次应用镜像。实际应用卷为 `agentharbor-production_control-data`、`agentharbor-production_sensor-data`、`agentharbor-production_terminal-data`、`agentharbor-production_ai-data`；TLS 卷为 `agentharbor-admin_admin-tls`。AI 卷由 aidecoy 写入，control 以只读方式挂载到 `/ai-data`。
+七个服务 `control`、`sensor`、`terminal`、`aidecoy`、`access`、`gateway`、`https` 均处于运行且 healthy 状态。前五个使用本次应用镜像。实际应用卷为 `sahara-production_control-data`、`sahara-production_sensor-data`、`sahara-production_terminal-data`、`sahara-production_ai-data`；TLS 卷为 `sahara-admin_admin-tls`。AI 卷由 aidecoy 写入，control 以只读方式挂载到 `/ai-data`。
 
-宿主已真实重启，boot ID 从 `e017d15b-d8ec-4682-adb2-72f20a535ef9` 变为 `1faa2859-a6fe-423d-8494-2af0a00279c9`。重启后重新核对了内核、服务、隔离、完整场景和管理页面。Docker 的 `Requires` 与 `After` 均包含入口防火墙 `agentharbor-host-firewall.service` 和出口防火墙 `agentharbor-egress.service`。
+宿主已真实重启，boot ID 从 `e017d15b-d8ec-4682-adb2-72f20a535ef9` 变为 `1faa2859-a6fe-423d-8494-2af0a00279c9`。重启后重新核对了内核、服务、隔离、完整场景和管理页面。Docker 的 `Requires` 与 `After` 均包含入口防火墙 `sahara-host-firewall.service` 和出口防火墙 `sahara-egress.service`。
 
 | 验收项 | 实际结果 |
 | --- | --- |
