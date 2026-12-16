@@ -86,14 +86,6 @@ func loadScenarioBundle(file string) (*scenario.Bundle, error) {
 	return scenario.LoadBundle(file)
 }
 
-func loadScenarioCredentials(file string) ([]scenario.Credential, error) {
-	bundle, err := loadScenarioBundle(file)
-	if err != nil || bundle == nil {
-		return nil, err
-	}
-	return append([]scenario.Credential(nil), bundle.Credentials...), nil
-}
-
 func loadTerminalScenario(runtime *sensor.Runtime, file string, roleID string) ([]scenario.Credential, error) {
 	if file == "" {
 		return nil, nil
