@@ -11,9 +11,9 @@ Go module graph notices retained for Sahara 2.0.0. License files are reproduced 
 | github.com/mattn/go-isatty | v0.0.24 | [LICENSE](github.com_mattn_go-isatty@v0.0.24/LICENSE) |
 | github.com/ncruces/go-strftime | v1.1.0 | [LICENSE](github.com_ncruces_go-strftime@v1.1.0/LICENSE) |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | [LICENSE](github.com_remyoudompheng_bigfft@v0.0.0-20230129092748-24d4a6f8daec/LICENSE) |
-| golang.org/x/crypto | v0.59.0 | [LICENSE](golang.org_x_crypto@v0.59.0/LICENSE), [PATENTS](golang.org_x_crypto@v0.59.0/PATENTS) |
+| golang.org/x/crypto | v0.60.0 | [LICENSE](golang.org_x_crypto@v0.60.0/LICENSE), [PATENTS](golang.org_x_crypto@v0.60.0/PATENTS) |
 | golang.org/x/mod | v0.42.0 | [LICENSE](golang.org_x_mod@v0.42.0/LICENSE), [PATENTS](golang.org_x_mod@v0.42.0/PATENTS) |
-| golang.org/x/net | v0.62.0 | [LICENSE](golang.org_x_net@v0.62.0/LICENSE), [PATENTS](golang.org_x_net@v0.62.0/PATENTS) |
+| golang.org/x/net | v0.64.0 | [LICENSE](golang.org_x_net@v0.64.0/LICENSE), [PATENTS](golang.org_x_net@v0.64.0/PATENTS) |
 | golang.org/x/sync | v0.24.0 | [LICENSE](golang.org_x_sync@v0.24.0/LICENSE), [PATENTS](golang.org_x_sync@v0.24.0/PATENTS) |
 | golang.org/x/sys | v0.50.0 | [LICENSE](golang.org_x_sys@v0.50.0/LICENSE), [PATENTS](golang.org_x_sys@v0.50.0/PATENTS) |
 | golang.org/x/term | v0.48.0 | [LICENSE](golang.org_x_term@v0.48.0/LICENSE), [PATENTS](golang.org_x_term@v0.48.0/PATENTS) |
@@ -34,6 +34,6 @@ Go module graph notices retained for Sahara 2.0.0. License files are reproduced 
 | modernc.org/strutil | v1.2.1 | [LICENSE](modernc.org_strutil@v1.2.1/LICENSE) |
 | modernc.org/token | v1.1.0 | [LICENSE](modernc.org_token@v1.1.0/LICENSE) |
 
-Go 1.27.4 standard-library notices: [go/LICENSE](go/LICENSE), [go/PATENTS](go/PATENTS).
+Go 1.27.5 standard-library notices: [go/LICENSE](go/LICENSE), [go/PATENTS](go/PATENTS).
 Base-image package copyrights remain under `/usr/share/doc/` in the runtime image.
 Python 1.2 sources and test dependencies are retained for migration regression only; they are excluded from the Go runtime image.
