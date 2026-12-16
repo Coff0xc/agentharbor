@@ -21,6 +21,10 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 
 - Backfill session `correlation_key` / `key_scheme` in `internal/engine` when a planted credential is disclosed or presented later in an existing session.
 
+### Security
+
+- Upgraded the Go toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 to address Go standard-library advisories and GO-2026-7051.
+
 ## [2.10.1] - 2026-11-30
 
 First public source release.
