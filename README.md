@@ -7,9 +7,9 @@
 
 **中文：[README_ZH.md](README_ZH.md)**
 
-Sahara is a **honeypot**. It pretends to be a small internal app — a website, an SSH box, optional MCP tools, and a fake OpenAI-compatible API. Visitors poke it. You get encrypted evidence you can export and check.
+Sahara is a **defensive, AI-aware honeypot** for observing autonomous AI agents and other attackers. It exposes synthetic HTTP, SSH, MCP, and OpenAI-compatible decoys; records encrypted, integrity-checkable evidence; and correlates activity across nodes.
 
-It is **not** an AI detector. A request that hits `/v1/chat/completions` only means something spoke HTTP at a decoy.
+It is designed to capture tool use, prompt-override attempts, and planted-credential reuse in authorized environments. It **does not identify AI with certainty**: people and scripts can produce the same signals, so labels such as `suspected_agent` are investigation leads, not verdicts.
 
 Current release **2.10.1** (schema 11). One Go binary, distroless image. The Python tree under `src/` is a 1.2 compatibility oracle and is **not** what runs in production.
 
@@ -40,9 +40,9 @@ Runtime image has **no** Python, Cowrie, Twisted, or host shell.
 
 ## Who it is for
 
-Operators who can dedicate Linux VMs to deception and want **one investigation trail** across web, SSH, and fake model APIs — including “this planted key was later used on another node.”
+Security teams who can dedicate Linux VMs to deception and need **one investigation trail** across web, SSH, MCP, and fake model APIs — including “this planted key was later used on another node.”
 
-If you need a multi-protocol appliance with Elastic, use T-Pot. If you need a high-interaction SSH proxy to a real jail, look at Cowrie proxy mode. Sahara is the middle: stateful decoys, encrypted evidence, small cluster.
+If you need a multi-protocol appliance with Elastic, use T-Pot. If you need a high-interaction SSH proxy to a real jail, look at Cowrie proxy mode. Sahara focuses on stateful, AI-aware decoys, encrypted evidence, and small clusters.
 
 ## How it is put together
 

@@ -7,9 +7,9 @@
 
 **English: [README.md](README.md)**
 
-Sahara 是一个**蜜罐**。它对外装成一套小业务：网站、SSH 机器、可选 MCP 工具、以及假的 OpenAI 兼容 API。来访者去摸，你拿到加密证据，可以导出、可以校验。
+Sahara 是一款面向自主 AI Agent 及其他攻击者的**防御型蜜罐**。它提供仿真的 HTTP、SSH、MCP 和 OpenAI 兼容接口诱饵，观察访问行为，记录加密且可校验的证据，并关联多个节点上的活动。
 
-它**不是** AI 鉴定器。有人打了 `/v1/chat/completions`，只说明有东西对诱饵发了 HTTP，不能说明那是 ChatGPT。
+它面向授权环境中的工具调用、提示词覆盖尝试和种植凭据复用等行为，帮助安全人员保留调查线索。Sahara **不会断言访问者一定是 AI**：人和脚本也可能复现相同信号，`suspected_agent` 等标签只能作为调查线索，不能直接当作结论。
 
 当前版本 **2.10.1**（schema 11）。一个 Go 二进制，distroless 镜像。`src/` 里的 Python 1.2 只作迁移对照，**不是**线上运行时。
 
@@ -40,9 +40,9 @@ Sahara 是一个**蜜罐**。它对外装成一套小业务：网站、SSH 机�
 
 ## 给谁用
 
-能拿出专用 Linux 机器做诱捕、希望 Web / SSH / 假模型 API **共用一条调查链**的人——包括“这把种植密钥后来在另一台节点上又出现了”。
+能使用专用 Linux 机器做诱捕、希望 Web / SSH / MCP / 假模型 API **共用一条调查链**的安全团队——包括“这把种植密钥后来在另一台节点上又出现了”。
 
-要带 Elastic 的全家桶用 T-Pot。要把 SSH 代理进真实 jail 用 Cowrie proxy。Sahara 走中间：有状态诱饵、加密证据、小集群。
+要带 Elastic 的全家桶用 T-Pot。要把 SSH 代理进真实 jail 用 Cowrie proxy。Sahara 专注于有状态、面向 AI Agent 的诱饵，加密证据和小规模集群。
 
 ## 结构
 

@@ -16,6 +16,7 @@ Version numbers are the `control.Version` string in `internal/control/server.go`
 
 - Relicensed the public tree from MIT to **AGPL-3.0**.
 - Renamed the project to **Sahara** across the Go module, Python package, CLI, images, environment variables, metrics, wire headers, and deployment paths. Existing investigation packs, AI journals, and live deployments require migration.
+- Clarified Sahara's positioning as an AI-aware defensive honeypot; behavioral signals are investigation leads, not proof of AI identity.
 
 ### Fixed
 
